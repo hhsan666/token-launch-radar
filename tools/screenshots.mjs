@@ -5,7 +5,7 @@
 //
 // Each capture is WIDTH x HEIGHT CSS pixels at scale 1 (default 1080 x 1440, portrait: the gate takes a long
 // side up to 1440 and a short side from 800). A PNG over MAX bytes is re-encoded as JPEG, quality stepping
-// down, until it fits; three at MAX keep the dossier under its 1.5 MiB.
+// down, until it fits; four at MAX keep the dossier under its 1.5 MiB.
 
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -21,14 +21,15 @@ if (!outDir || !shotDir) {
   process.exit(2);
 }
 const page0 = pathToFileURL(join(outDir, 'dashboard', 'index.html')).href;
-const MAX = 340 * 1024;
+const MAX = 260 * 1024;
 const WIDTH = Number(process.env.WIDTH || 1080);
 const HEIGHT = Number(process.env.HEIGHT || 1440);
 
 const SHOTS = [
   ['1-board', '#/board'],
   ['2-detail', null], // filled with the top watchlist row's slug below
-  ['3-filtered', '#/board?verdict=FARM,MARGINAL&assume=1&sort=perHour&dir=desc'],
+  ['3-filtered', '#/board?verdict=FARM&assume=1&sort=perHour&dir=desc'],
+  ['4-evidence', '#/evidence'],
 ];
 
 const browser = await chromium.launch();
