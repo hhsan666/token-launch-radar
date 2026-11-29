@@ -92,7 +92,7 @@
     return { sector: (p) => sEff(sectorOf(p.category)) - base, category: cEff };
   }
 
-  // ══ launchValue(): log10 market cap on the kept terms, least squares, over the tokens that trade
+  // ══ launchValue() = fitValue(peers): log10 market cap on the kept terms, least squares, over traded tokens
   const peerSet = (snap) => snap.protocols.filter((p) => hasToken(p) && p.mcap_usd > 0 && p.tvl_usd > 0);
   function fitValue(rows, terms, k, F) {
     const y = rows.map((p) => Math.log10(p.mcap_usd));
@@ -138,7 +138,7 @@
     return { ...q, loo: { x3: share(miss, -t3, t3), p50: nested(0.25, 0.75), p80: nested(0.1, 0.9) }, walk: { x3: share(walk, -t3, t3), p50: share(walk, q.p25, q.p75), p80: share(walk, q.p10, q.p90) } };
   }
 
-  // ══ tokenOdds(): logistic regression of "records a token" over the stand-alone protocols
+  // ══ tokenOdds() = fitOdds(stand-alone rows): logistic regression of "records a token"
   function fitOdds(rows, terms, k, F) {
     // Sector and category enter as the log-odds of their shrunk token share, fitted on these rows only.
     const Y = rows.map((p) => (hasToken(p) ? 1 : 0)), rate = mean(Y), lg = (x) => Math.log(x / (1 - x)), clip = (x) => Math.min(0.97, Math.max(0.03, x));
@@ -175,7 +175,7 @@
     const rows = standAlone(snap), wf = walkSplit(rows), y = (p) => (hasToken(p) ? 1 : 0), newest = new Set(wf.test.map((p) => p.slug));
     const score = (fit) => {
       let cv = 0, right = 0;
-      const cvPairs = []; // [odds, outcome, newest?] for the calibration chart
+      const cvPairs = []; // [odds, outcome, newest?]
       for (let f = 0; f < MODEL.folds; f++) {
         const m = fit(rows.filter((_, i) => i % MODEL.folds !== f));
         rows.forEach((p, i) => { if (i % MODEL.folds === f) { const q = m(p); cv += (q - y(p)) ** 2; right += (q >= 0.5) === (y(p) === 1); cvPairs.push([q, y(p), newest.has(p.slug)]); } });
@@ -285,7 +285,7 @@
   function build(snap) {
     if (CACHE.has(snap)) return CACHE.get(snap);
     const F = featureSet(snap), vt = heldOutValue(snap, F), ot = heldOutOdds(snap, F), band = rangeHonesty(vt);
-    const launch = fitValue(peerSet(snap), vt.terms, vt.k, F), odds = fitOdds(ot.rows, ot.terms, ot.k, F);
+    const launchValue = fitValue(peerSet(snap), vt.terms, vt.k, F), tokenOdds = fitOdds(ot.rows, ot.terms, ot.k, F);
     const fam = families(snap.protocols), watch = new Set(snap.watchlist), picked = [], excluded = [];
     for (const p of snap.protocols) {
       if (hasToken(p)) continue;
@@ -295,7 +295,7 @@
       else picked.push({ p, segment: watch.has(p.slug) ? 'watchlist' : p.tvl_usd >= snap.floor_usd ? 'parent-listed' : 'early', f });
     }
     const rows = picked.map(({ p, segment, f }) => {
-      const lv = 10 ** launch(p), q = odds(p), implied = lv * q, at = (x) => Math.max(1, Math.round(implied * 10 ** x));
+      const lv = 10 ** launchValue(p), q = tokenOdds(p), implied = lv * q, at = (x) => Math.max(1, Math.round(implied * 10 ** x));
       const runwayDays = p.listed_at === null ? null : days(p.listed_at, snap.as_of);
       const plan = PLANS.farmPlan(p, sectorOf(p.category), runwayDays, F.market, F.worst);
       return { slug: p.slug, name: p.name, segment, sector: sectorOf(p.category), category: p.category, chains: p.chains, tvl: p.tvl_usd, change7d: p.change_7d, listedAt: p.listed_at, runwayDays, siblings: f.siblings, launch: lv, odds: q, implied: Math.max(1, Math.round(implied)), low: at(band.p25), high: at(band.p75), p10: at(band.p10), p90: at(band.p90), plan, totals: PLANS.totals(plan), flags: flagsFor(p, segment, f.tokenSibling, F.market, runwayDays), p };
@@ -305,8 +305,8 @@
     const boot = bootstrapRanks(snap, F, vt, ot, rows.map((r) => r.p));
     rows.forEach((r, i) => (r.range = boot.ranges[i]));
     excluded.sort((x, y) => y.tvl - x.tvl || bySlug(x, y));
-    const peers = peerSet(snap).sort((a, b) => b.mcap_usd - a.mcap_usd).map((p) => ({ slug: p.slug, name: p.name, symbol: p.symbol, category: p.category, sector: sectorOf(p.category), tvl: p.tvl_usd, mcap: p.mcap_usd, model: 10 ** launch(p) }));
-    const out = { F, vt, ot, band, boot, launch, odds, rows, excluded, peers, account: accountAll(snap, rows, excluded), digest: boardDigest(rows) };
+    const peers = peerSet(snap).sort((a, b) => b.mcap_usd - a.mcap_usd).map((p) => ({ slug: p.slug, name: p.name, symbol: p.symbol, category: p.category, sector: sectorOf(p.category), tvl: p.tvl_usd, mcap: p.mcap_usd, model: 10 ** launchValue(p) }));
+    const out = { F, vt, ot, band, boot, launch: launchValue, odds: tokenOdds, rows, excluded, peers, account: accountAll(snap, rows, excluded), digest: boardDigest(rows) };
     CACHE.set(snap, out);
     return out;
   }

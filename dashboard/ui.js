@@ -43,7 +43,7 @@
     [`a costed, timed plan on every row (${Math.min(...ROWS.map((r) => r.plan.length))}–${Math.max(...ROWS.map((r) => r.plan.length))} steps)`, ROWS.every((r) => r.plan.length >= 3 && r.plan.length <= 12)],
   ];
   const badges = () => `<div class="checks">${checks.map(([t, ok]) => `<span class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${esc(t)}</span>`).join('')}</div>`;
-  const args = (t) => t.terms.map((k) => E.TERM[k]).join(', '); // the kept terms, named in the header
+  const args = (t) => t.terms.map((k) => E.TERM[k]).join(', ');
   document.querySelector('h1 span').textContent = `implied = launchValue(${args(VT)}) × tokenOdds(${args(OT)})`;
   document.getElementById('meta').textContent = `${SNAP.source} · model ${E.MODEL.version}, refitted in this page`;
 
@@ -96,7 +96,7 @@
       <div><h3>rangeHonesty() · is the printed range honest?</h3><table class="mini"><thead><tr><th>Share of real caps</th>${th('Left out')}${th('Walk-fwd')}</tr></thead><tbody>${h}</tbody></table>
         <h3>bootstrapRanks() · ${E.MODEL.refits} refits</h3><p class="small">Size slope ${R.launch.w[1].toFixed(3)} ± ${BOOT.slopeSe.toFixed(3)}; odds terms ± ${BOOT.oddsSe.slice(1).map((x) => x.toFixed(2)).join(', ')}. Each row's 90% rank range is in the # column.</p>
         <h3>The record behind the odds</h3><table class="mini"><thead><tr><th>Tracked</th>${th('Protocols')}${th('Record a token')}</tr></thead><tbody>${ages}</tbody></table></div></div>
-      <p class="note">Reading it: on unseen tokens only TVL prices a launch; 7-day growth and days with no token fail there but help tell who records a token, so they enter through the odds. The placebo (another protocol's growth) is dropped by both, as it should be. The odds are the peers' record, not a forecast.</p></section>`;
+      <p class="note">Reading it: on unseen tokens only TVL prices a launch; 7-day growth and days with no token fail there but help tell who records a token, so they enter through the odds. The placebo (another protocol's growth) fails both, as it should. The odds are the peers' record, not a forecast.</p></section>`;
   }
 
   const COLS = [['rank', '# · range', (r) => r.rank], ['name', 'Protocol', (r) => r.name.toLowerCase()], ['tvl', 'TVL', (r) => r.tvl], ['change7d', '7d', (r) => (r.change7d === null ? -999 : r.change7d)], ['runwayDays', 'No token for', (r) => (r.runwayDays === null ? -1 : r.runwayDays)], ['odds', 'Token odds', (r) => r.odds], ['launch', 'If it launches', (r) => r.launch], ['implied', 'Implied value · P25–P75', (r) => r.implied], ['net', 'Verdict · net of costs', (r) => r.v.net], ['perHour', 'Net / hour', (r) => r.v.perHour]];
