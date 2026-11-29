@@ -16,7 +16,7 @@
 
   const MODEL = { version: 'two-test-5', order: ['size', 'growth', 'age', 'sector', 'category', 'chains', 'placebo'], shrink_grid: [2, 8, 32, 128], folds: 10, newer_share: 0.4, refits: 100, seed: 20261114 };
   const ASSUME = { deposit: 10000, weeks: 12, share: 5, fee: 1, tbill: 4, bar: 20 };
-  const TERM = { size: 'TVL (log)', growth: '7-day growth', age: 'days, no token', sector: 'sector', category: 'category', chains: 'chain count', placebo: 'placebo' };
+  const TERM = { size: 'TVL', growth: '7-day growth', age: 'days with no token', sector: 'sector', category: 'category', chains: 'chain count', placebo: 'placebo' };
 
   // DefiLlama categories grouped into sectors whose peers price alike.
   const SECTORS = {

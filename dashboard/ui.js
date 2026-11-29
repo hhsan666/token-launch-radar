@@ -43,6 +43,8 @@
     [`a costed, timed plan on every row (${Math.min(...ROWS.map((r) => r.plan.length))}–${Math.max(...ROWS.map((r) => r.plan.length))} steps)`, ROWS.every((r) => r.plan.length >= 3 && r.plan.length <= 12)],
   ];
   const badges = () => `<div class="checks">${checks.map(([t, ok]) => `<span class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${esc(t)}</span>`).join('')}</div>`;
+  const args = (t) => t.terms.map((k) => E.TERM[k]).join(', '); // the kept terms, named in the header
+  document.querySelector('h1 span').textContent = `implied = launchValue(${args(VT)}) × tokenOdds(${args(OT)})`;
   document.getElementById('meta').textContent = `${SNAP.source} · model ${E.MODEL.version}, refitted in this page`;
 
   function kpis(a) {
