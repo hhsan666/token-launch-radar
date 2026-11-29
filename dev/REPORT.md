@@ -65,3 +65,11 @@
   - dossier のファイル順: engine.js（モデル・検証）→ index.html → ui.js → view.css。ソース 61,343 バイトで全文が入る。
   - main.ts は board.json を書いた後に読み戻して照合値を作り、data.js に入れる。照合値を壊したコピーでバッジが ✗ になることを確認。
 - 提出用コミット: 69bd1cec02b77be08425be2c81b46d35954f0dbb（submission ブランチ。作業ブランチ 4179558 から dev/ を除いたもの。親は 5175d1c）。
+
+## 提出 3（2026-11-29）
+
+- ご本人の了承（「about変えました。提出してください。」）を受けて提出。About は GitHub API で確認済み（description 261 文字、website と topics も一致）。
+- 提出 ID 01a224e9-ef84-73ea-8529-0d9196075697、コミット 69bd1cec02b77be08425be2c81b46d35954f0dbb、受付 2026-11-29 10:27:20 JST。
+- 受付・作業記録の判定: entry_signature pass（delegation 8c04b3b2…、payout W）、repo_readme / repo_about pass、thinking_committed pass、thinking_reproduces 72.3%、transcripts_run_record pass、thinking_own_work pass。
+- 審査員の評価: 判定待ち。
+- 提出回数はこれで 3 回（ご指示の上限）。最後の提出 = 最終版。
