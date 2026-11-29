@@ -172,15 +172,16 @@
   const standAlone = (snap) => snap.protocols.filter((p) => !ruleExclusion(p)).sort(bySlug);
   // heldOutOdds(): the same ladder on Brier score (mean squared error of the probability), 10-fold and walk-forward.
   function heldOutOdds(snap, F) {
-    const rows = standAlone(snap), wf = walkSplit(rows), y = (p) => (hasToken(p) ? 1 : 0);
+    const rows = standAlone(snap), wf = walkSplit(rows), y = (p) => (hasToken(p) ? 1 : 0), newest = new Set(wf.test.map((p) => p.slug));
     const score = (fit) => {
       let cv = 0, right = 0;
+      const cvPairs = []; // [odds, outcome, newest?] for the calibration chart
       for (let f = 0; f < MODEL.folds; f++) {
         const m = fit(rows.filter((_, i) => i % MODEL.folds !== f));
-        rows.forEach((p, i) => { if (i % MODEL.folds === f) { const q = m(p); cv += (q - y(p)) ** 2; right += (q >= 0.5) === (y(p) === 1); } });
+        rows.forEach((p, i) => { if (i % MODEL.folds === f) { const q = m(p); cv += (q - y(p)) ** 2; right += (q >= 0.5) === (y(p) === 1); cvPairs.push([q, y(p), newest.has(p.slug)]); } });
       }
       const m = fit(wf.train), qs = wf.test.map(m);
-      return { cv: cv / rows.length, cvRight: right / rows.length, walk: mean(qs.map((q, i) => (q - y(wf.test[i])) ** 2)), walkRight: mean(qs.map((q, i) => +((q >= 0.5) === (y(wf.test[i]) === 1)))), pairs: qs.map((q, i) => [q, y(wf.test[i])]) };
+      return { cv: cv / rows.length, cvRight: right / rows.length, walk: mean(qs.map((q, i) => (q - y(wf.test[i])) ** 2)), walkRight: mean(qs.map((q, i) => +((q >= 0.5) === (y(wf.test[i]) === 1)))), pairs: qs.map((q, i) => [q, y(wf.test[i])]), cvPairs };
     };
     let cur = score((r) => { const rate = mean(r.map(y)); return () => rate; }), terms = [], k = 8;
     const steps = [{ key: 'base', term: 'base rate of peers', ...cur, kept: null }];

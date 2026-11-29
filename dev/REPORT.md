@@ -123,4 +123,5 @@
   - CSV/JSON 書き出しと Peers・Set aside の一覧を views-extra.js に分離。コメントと表示文を短くして、dossier の本文 65,488 bytes に engine.js・evidence.js・index.html・plans.js・ui.js が全文入るようにした（切れるのは view.css の 2 行目以降と views-extra.js のみ）。
   - 画像 4 枚を撮り直し（1080×1440、1080×1217、1080×1440、1080×1328、各 260 KB 以下）。dossier 1,413,877 bytes。
 - 確認: 2 回の実行で出力が同一、ゲート 7 項目 ok（tools/gate.mjs）、画面の操作テスト（前提変更で FARM 31 → 40、CSV 41 行、JSON 40 行、感度表のクリックで deposit=30000&share=10、Evidence の図 3 枚、ページのエラー 0）。
+- 追加の変更（同日）: トークン化確率の較正図に 10-fold の結果を追加。10-fold では予測 55% に対して実際 55%（新しい 154 件でも 35% 対 33%）で、低めに出るのは古い 60% だけで当てはめた walk-forward（18% 対 33%）のみ。原因は、新しい件の経過日数が古い側の範囲の外にあること（ボードのモデルは 442 件すべてで当てはめている）。モデル自体は変えていない（ボードの数値・digest f32ced75 は同じ）。表のセルを td()/th() にまとめて、dossier に ui.js 全文が入る状態を維持（本文 65,504 bytes、dossier 1,427,514 bytes）。
 - 次の提出: 2026-11-30 09:00 JST 以降に quota を確認し、提出用コミット（作業ブランチから dev/ を除き、親は b75354c）を作って check と bundle --dry-run を行い、ご本人の了承を得てから提出する。

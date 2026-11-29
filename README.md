@@ -48,7 +48,7 @@ Candidate terms are tried in a fixed order: TVL, 7-day TVL growth against the ma
 | + chain count | 0.1944 (71%) | 0.2359 (68%) | not kept |
 | + placebo | 0.1943 (70%) | 0.2350 (68%) | not kept |
 
-So TVL prices a launch, and TVL, 7-day growth and days with no token, with sector and category, tell how often such a protocol records a token. The odds are the peers' record, not a forecast.
+So TVL prices a launch, and TVL, 7-day growth and days with no token, with sector and category, tell how often such a protocol records a token. The odds are the peers' record, not a forecast. Calibration on left-out protocols: across 10 folds the odds average 55% and 55% record a token (35% and 33% on the 154 newest); fitted on older listings only, the newest get 18% while 33% record one, because their age lies outside the older fit. The board's fit uses all 442.
 
 **rangeHonesty()**: the printed band is the spread of the left-out misses, P25–P75 (×0.31 to ×4.20) and P10–P90 (×0.06 to ×8.63). Share of real caps inside it: left out 49% and 80% (stated 50% and 80%), walk-forward 55% and 74%; within ×3 of the model, 42% and 50%.
 
@@ -73,7 +73,7 @@ Every plan has 8 to 10 steps, each with when (Day 0, Day 1, Weekly, Exit rule, I
 
 ## The dashboard
 
-Plain HTML, CSS and JavaScript, no framework, no external file, no network. The board opens with six summary cards, the accounting bar with its checks, the held-out evidence, the assumptions and the sortable, filterable table (verdict tabs, tier, sector, chain, search). A row opens its detail: how the figure is made term by term, the verdict and its sensitivity, where it sits on the launch curve, its nearest priced peers and its plan. Evidence draws the tests: each traded token's held-out model value against its real cap, the token odds against what happened on the 154 newest listings (they run low there: 18% given, 33% recorded a token), and the bootstrap rank ranges of the top rows. Peers and Set aside list the protocols kept off the board.
+Plain HTML, CSS and JavaScript, no framework, no external file, no network. The board opens with six summary cards, the accounting bar with its checks, the held-out evidence, the assumptions and the sortable, filterable table (verdict tabs, tier, sector, chain, search). A row opens its detail: how the figure is made term by term, the verdict and its sensitivity, where it sits on the launch curve, its nearest priced peers and its plan. Evidence draws the tests: each traded token's held-out model value against its real cap, the token odds against what happened on protocols left out of the fit, 10-fold and walk-forward, and the bootstrap rank ranges of the top rows. Peers and Set aside list the protocols kept off the board.
 
 ## Run it
 
