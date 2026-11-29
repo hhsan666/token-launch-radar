@@ -1,26 +1,26 @@
-// Launch Radar engine: the model, its held-out tests, the accounting and the board. main.ts runs this file
-// to write board.json; the page runs the same file on the same sealed snapshot (data.js), so every number
-// on screen is computed here, from the snapshot's own fields. No protocol name is special-cased.
+// Launch Radar engine: the model, its held-out tests, the accounting and the board. main.ts runs it to write
+// board.json and the page runs it on the same snapshot, so every number shown is computed here, from the
+// snapshot's own fields. No protocol name is special-cased.
 //
 //   implied value = launchValue() × tokenOdds()
 //   launchValue()  what a token would be worth if one launched: market cap ~ TVL over the tokens that trade
 //   tokenOdds()    how often a stand-alone protocol of this size, growth, age, sector and category records a
 //                  token: logistic regression over the 442 protocols the house rules leave stand-alone
-//   heldOutValue() / heldOutOdds()  every candidate term (TVL, 7-day growth, age with no token, sector,
-//                  category, chain count, and a placebo: another protocol's growth) is tried in that fixed
-//                  order and kept only if it lowers the error in BOTH held-out tests: leave-one-out (10-fold
-//                  for odds) and walk-forward (the older 60% by listing date predict the newer 40%)
+//   heldOutValue() / heldOutOdds()  each candidate (TVL, 7-day growth, days with no token, sector, category,
+//                  chain count, a placebo) in that fixed order, kept only if it lowers the error in BOTH tests:
+//                  leave-one-out (10-fold for odds) and walk-forward (older 60% by listing predict newer 40%)
 //   rangeHonesty() the printed P25–P75 / P10–P90 bands, tested on both held-out sets
 //   bootstrapRanks() 100 refits on resampled data: each row's rank range and each coefficient's s.e.
-//   verdictFor()   expected drop − fees − capital charge, per hour of the plan's work: FARM / MARGINAL / SKIP,
-//                  under the reader's assumptions (never the snapshot's)
+//   verdictFor()   net = expected drop − fees; FARM when it beats a T-bill on the same deposit and pays the
+//                  reader's hourly bar, MARGINAL when it covers its fees, SKIP when it does not; under the
+//                  reader's assumptions (never the snapshot's)
 (function (root) {
   'use strict';
   const PLANS = typeof module === 'object' && module.exports ? require('./plans.js') : root.RadarPlans;
 
   const MODEL = { version: 'two-test-5', order: ['size', 'growth', 'age', 'sector', 'category', 'chains', 'placebo'], shrink_grid: [2, 8, 32, 128], folds: 10, newer_share: 0.4, refits: 100, seed: 20261114 };
   const ASSUME = { deposit: 10000, weeks: 12, share: 5, fee: 1, tbill: 4, bar: 20 };
-  const TERM = { size: 'TVL, log', growth: '7-day TVL growth vs market', age: 'days tracked with no token, log', sector: 'sector effect, shrunk', category: 'category effect, shrunk', chains: 'chain count, log', placebo: "placebo: another protocol's growth" };
+  const TERM = { size: 'TVL (log)', growth: '7-day growth', age: 'days, no token', sector: 'sector', category: 'category', chains: 'chain count', placebo: 'placebo' };
 
   // DefiLlama categories grouped into sectors whose peers price alike.
   const SECTORS = {
@@ -122,15 +122,15 @@
       return { loo, walk, looX: 10 ** quantile(loo.map(Math.abs), 0.5), walkX: 10 ** quantile(walk.map(Math.abs), 0.5) };
     };
     let cur = score(flatValue), terms = [], k = 8;
-    const steps = [{ key: 'base', term: 'flat multiple: median cap ÷ TVL', ...cur, kept: null }];
+    const steps = [{ key: 'base', term: 'flat multiple of TVL', ...cur, kept: null }];
     for (const t of MODEL.order) {
       const grid = t === 'sector' || t === 'category' ? MODEL.shrink_grid : [k];
       const tried = grid.map((g) => [g, score((r) => fitValue(r, [...terms, t], g, F))]).reduce((a, b) => (b[1].looX < a[1].looX ? b : a));
       const kept = tried[1].looX < cur.looX && tried[1].walkX < cur.walkX;
-      steps.push({ key: t, k: grid.length > 1 ? tried[0] : null, term: TERM[t] + (grid.length > 1 ? `, k ${tried[0]}` : ''), ...tried[1], kept });
+      steps.push({ key: t, term: '+ ' + TERM[t] + (grid.length > 1 ? ` k${tried[0]}` : ''), ...tried[1], kept });
       if (kept) (terms = [...terms, t]), (cur = tried[1]), (k = tried[0]);
     }
-    return { n: rows.length, walkN: wf.test.length, walkFrom: wf.from, terms, k, steps, final: cur, wf };
+    return { n: rows.length, walkN: wf.test.length, walkFrom: wf.from, terms, k, steps, final: cur, wf, rows };
   }
   // rangeHonesty(): the band is the spread of the leave-one-out misses; each held-out set checks it.
   function rangeHonesty(vt) {
@@ -184,15 +184,15 @@
         rows.forEach((p, i) => { if (i % MODEL.folds === f) { const q = m(p); cv += (q - y(p)) ** 2; right += (q >= 0.5) === (y(p) === 1); } });
       }
       const m = fit(wf.train), qs = wf.test.map(m);
-      return { cv: cv / rows.length, cvRight: right / rows.length, walk: mean(qs.map((q, i) => (q - y(wf.test[i])) ** 2)), walkRight: mean(qs.map((q, i) => +((q >= 0.5) === (y(wf.test[i]) === 1)))) };
+      return { cv: cv / rows.length, cvRight: right / rows.length, walk: mean(qs.map((q, i) => (q - y(wf.test[i])) ** 2)), walkRight: mean(qs.map((q, i) => +((q >= 0.5) === (y(wf.test[i]) === 1)))), pairs: qs.map((q, i) => [q, y(wf.test[i])]) };
     };
     let cur = score((r) => { const rate = mean(r.map(y)); return () => rate; }), terms = [], k = 8;
-    const steps = [{ key: 'base', term: 'base rate: share that records a token', ...cur, kept: null }];
+    const steps = [{ key: 'base', term: 'base rate of peers', ...cur, kept: null }];
     for (const t of MODEL.order) {
       const grid = t === 'sector' || t === 'category' ? MODEL.shrink_grid : [k];
       const tried = grid.map((g) => [g, score((r) => fitOdds(r, [...terms, t], g, F))]).reduce((a, b) => (b[1].cv < a[1].cv ? b : a));
       const kept = tried[1].cv < cur.cv && tried[1].walk < cur.walk;
-      steps.push({ key: t, k: grid.length > 1 ? tried[0] : null, term: TERM[t] + (grid.length > 1 ? `, k ${tried[0]}` : ''), ...tried[1], kept });
+      steps.push({ key: t, term: '+ ' + TERM[t] + (grid.length > 1 ? ` k${tried[0]}` : ''), ...tried[1], kept });
       if (kept) (terms = [...terms, t]), (cur = tried[1]), (k = tried[0]);
     }
     const age = [[0, 365], [365, 730], [730, 1095], [1095, 1e9]].map(([a, b]) => { const g = rows.filter((p) => p.listed_at !== null && days(p.listed_at, snap.as_of) >= a && days(p.listed_at, snap.as_of) < b); return { from: a, n: g.length, tok: g.filter(hasToken).length }; });
@@ -220,10 +220,10 @@
     const tx = r.totals.tx + 1; // the plan's transactions plus the withdrawal
     const hours = (r.totals.min + r.totals.weekly * a.weeks) / 60;
     const drop = r.implied * (a.share / 100) * (a.deposit / (r.tvl + a.deposit));
-    const fees = tx * a.fee, carry = a.deposit * (a.tbill / 100) * (a.weeks / 52);
-    const net = drop - fees - carry, perHour = net / hours;
-    const breakEven = ((fees + carry) / (r.implied * (a.deposit / (r.tvl + a.deposit)))) * 100; // share needed to cover costs
-    return { drop, fees, carry, tx, hours, net, perHour, breakEven, call: net <= 0 ? 'SKIP' : perHour >= a.bar ? 'FARM' : 'MARGINAL' };
+    const fees = tx * a.fee, carry = a.deposit * (a.tbill / 100) * (a.weeks / 52); // carry: the same deposit in a T-bill
+    const net = drop - fees, perHour = net / hours, slice = r.implied * (a.deposit / (r.tvl + a.deposit)) / 100;
+    const breakEven = fees / slice, tbillEven = (fees + carry) / slice; // drop shares (%) that cover the fees, and beat the T-bill
+    return { drop, fees, carry, tx, hours, net, perHour, breakEven, tbillEven, call: net <= 0 ? 'SKIP' : net > carry && perHour >= a.bar ? 'FARM' : 'MARGINAL' };
   }
 
   // ══ accountAll() and boardDigest() ═══════════════════════════════════════════════════════════════════
@@ -271,12 +271,12 @@
   }
   function flagsFor(p, segment, tokenSibling, market, d) {
     const f = [], ex = p.change_7d === null ? null : p.change_7d - market;
-    if (tokenSibling) f.push(`A protocol sharing its name, ${tokenSibling}, already trades.`);
-    if (segment === 'parent-listed') f.push('DefiLlama files it under a parent protocol.');
-    if (d === null) f.push('No listing date in the snapshot.');
-    else if (d < 90) f.push(`Tracked for only ${d} days: TVL may be points-driven.`);
-    if (ex !== null && ex <= -10) f.push(`TVL fell ${(-ex).toFixed(1)} points more than the market in the snapshot week.`);
-    if (ex !== null && ex >= 15) f.push(`TVL grew ${ex.toFixed(1)} points faster than the market in the snapshot week.`);
+    if (tokenSibling) f.push(`Same name as ${tokenSibling}, which trades.`);
+    if (segment === 'parent-listed') f.push('Filed under a parent protocol.');
+    if (d === null) f.push('No listing date.');
+    else if (d < 90) f.push(`Tracked ${d} days only: TVL may be points-driven.`);
+    if (ex !== null && ex <= -10) f.push(`TVL fell ${(-ex).toFixed(1)} pts more than the market last week.`);
+    if (ex !== null && ex >= 15) f.push(`TVL grew ${ex.toFixed(1)} pts faster than the market last week.`);
     if (p.chains.length === 1) f.push(`Single chain (${p.chains[0]}).`);
     return f;
   }

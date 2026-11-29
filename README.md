@@ -8,9 +8,11 @@
 
 ![The board](screenshots/1-board.jpg)
 
+Four captures, 1080 pixels wide: the board, a protocol's detail, the FARM rows under the default assumptions, and the evidence.
+
 ## One engine, two runs
 
-`dashboard/engine.js` (the model, its tests, the accounting) and `dashboard/plans.js` (the farm plans) run twice on the same snapshot: in `main.ts`, which writes `board.json`, and in the page, which gets the snapshot as `data.js`. `main.ts` reads `board.json` back and writes its row count, digest (FNV-1a over rank, slug and value) and total into `data.js`; the page recomputes all three from its own run and shows whether its table is that board.
+`dashboard/engine.js` (the model, its tests, the accounting), `dashboard/plans.js` (the farm plans) and `dashboard/evidence.js` (the charts of the tests) run twice on the same snapshot: in `main.ts`, which writes `board.json`, and in the page, which gets the snapshot as `data.js`. `main.ts` reads `board.json` back and writes its row count, digest (FNV-1a over rank, slug and value) and total into `data.js`; the page recomputes all three from its own run and shows whether its table is that board.
 
 ## The model and its tests
 
@@ -67,11 +69,11 @@ So TVL prices a launch, and TVL, 7-day growth and days with no token, with secto
 
 Every plan has 8 to 10 steps, each with when (Day 0, Day 1, Weekly, Exit rule, If a token), what to do, what it costs, how long it takes, and its minutes, transactions and weekly minutes. Steps come from the protocol's own facts (chains, TVL and the share of the pool a deposit is, its 7-day change, how long it has been tracked, its sector); the exit line is TVL falling by the snapshot's 5th-percentile week (−17.0%). No URL, date or figure the snapshot does not carry is made up.
 
-`verdictFor()`: drop = implied × drop share × deposit ÷ (TVL + deposit); net = drop − transactions × fee − T-bill on the deposit; FARM when net per hour of the plan's work beats the reader's time, MARGINAL when net is positive, SKIP otherwise. The defaults ($10,000, 12 weeks, 5% drop share, $1 a transaction, 4% T-bill, $20/h) are the reader's to change with sliders and are kept in the link; under them 8 rows are FARM, 29 MARGINAL and 155 SKIP. The detail view shows the arithmetic, the drop share that breaks even and a grid of net by drop share and deposit. CSV and JSON export what the table shows.
+`verdictFor()`: drop = implied × drop share × deposit ÷ (TVL + deposit); net = drop − transactions × fee; FARM when net beats what the same deposit earns in a T-bill and pays the reader's hourly bar, MARGINAL when it covers its fees, SKIP when it does not. The defaults ($10,000, 12 weeks, 5% drop share, $1 a transaction, 4% T-bill, $20/h) are the reader's to change with sliders and are kept in the link; under them 31 rows are FARM, 159 MARGINAL and 2 SKIP, and the board names the best four. The detail view shows the arithmetic, the drop shares that cover the fees and beat the T-bill, and a grid of net by drop share and deposit. Yield earned on the deposit is left out. CSV and JSON export what the table shows.
 
 ## The dashboard
 
-Plain HTML, CSS and JavaScript, no framework, no external file, no network. The board opens with six summary cards, the accounting bar with its checks, the held-out evidence, the assumptions and the sortable, filterable table (verdict tabs, tier, sector, chain, search). A row opens its detail: how the figure is made term by term, the verdict and its sensitivity, where it sits on the launch curve, its nearest priced peers and its plan. Traded peers and Set aside list the protocols kept off the board.
+Plain HTML, CSS and JavaScript, no framework, no external file, no network. The board opens with six summary cards, the accounting bar with its checks, the held-out evidence, the assumptions and the sortable, filterable table (verdict tabs, tier, sector, chain, search). A row opens its detail: how the figure is made term by term, the verdict and its sensitivity, where it sits on the launch curve, its nearest priced peers and its plan. Evidence draws the tests: each traded token's held-out model value against its real cap, the token odds against what happened on the 154 newest listings (they run low there: 18% given, 33% recorded a token), and the bootstrap rank ranges of the top rows. Peers and Set aside list the protocols kept off the board.
 
 ## Run it
 
