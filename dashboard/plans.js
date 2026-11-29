@@ -1,7 +1,5 @@
-// Launch Radar farm plans: what a reader does to farm one pre-token protocol, step by step. Built from the
-// snapshot's facts (chains, TVL, 7-day change, days tracked, sector) and general on-chain practice only: no
-// URL, date or figure the snapshot does not carry. Each step: when, what, its cost and time in words, then
-// its minutes once, its transactions and its minutes a week, which the page and verdictFor() add up.
+// Launch Radar farm plans from the snapshot's facts and general practice only: no URL, date or figure it lacks.
+// Each step: when, what, cost, time, then minutes once, transactions, minutes a week (verdictFor() adds them).
 (function (root) {
   'use strict';
   const usd = (n) => (n >= 1e9 ? '$' + (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? '$' + (n / 1e6).toFixed(n >= 1e8 ? 0 : 1) + 'M' : n >= 1e3 ? '$' + (n / 1e3).toFixed(0) + 'K' : '$' + Math.round(n));
@@ -16,7 +14,7 @@
     switch (sector) {
       case 'Vaults & curation': return [
         step('Day 0', `Pick one ${n} vault on ${ch} whose deposit asset you already hold. Read its strategy: where it allocates, its fee, whether withdrawals are instant or queued.`, 'free', '~15 min', 15),
-        step('Day 0', 'Approve and deposit a test amount, withdraw it once to prove the exit, then deposit the size you chose.', `${g}: 3 transactions`, '~10 min', 10, 3),
+        step('Day 0', 'Deposit a test amount, withdraw it once to prove the exit, then deposit your size.', `${g}: 3 transactions`, '~10 min', 10, 3),
         step('Weekly', "Check the vault's allocation: a curator moves deposits between markets, so your risk changes without a transaction of yours.", 'free', '~5 min a week', 0, 0, 5)];
       case 'Yield dollars': return [
         step('Day 0', `Get the stablecoin ${n} accepts on ${ch} and read how redemption works: instant, queued or with a cooldown.`, `a swap fee if you must convert, plus ${g}`, '~15 min', 15, 1),
@@ -27,9 +25,9 @@
         step('Day 0', 'Optionally borrow a little against it, keeping the loan-to-value at a quarter of the liquidation threshold the app shows; a borrow can be liquidated.', `${g}: 1 borrow; interest on the loan`, '~5 min, then a daily glance', 5, 1),
         step('Day 0', 'Set a price alert on your collateral, or skip borrowing if you cannot watch it.', 'free', '~5 min', 5)];
       case 'Trading': return [
-        step('Day 0', `Fund ${n} on ${ch} with a small balance. On a pool exchange, add liquidity to its deepest major pair instead of trading: fees accrue while you hold.`, `${g}: 2 transactions; impermanent loss on a pool`, '~15 min', 15, 2),
+        step('Day 0', `Fund ${n} on ${ch} with a small balance. On a pool exchange, add liquidity to its deepest major pair: fees accrue while you hold.`, `${g}: 2 transactions; impermanent loss on a pool`, '~15 min', 15, 2),
         step('Weekly', 'If you trade, keep leverage at 2x or less and trade only pairs you would trade anyway: volume points rarely repay fees and slippage.', 'trading fees and slippage per trade', 'a few trades a week', 0, 0, 15),
-        step('Weekly', 'Keep a fee log (date, size, fee) to compare what farming costs with anything it later earns.', 'free', '~5 min a week', 0, 0, 5)];
+        step('Weekly', 'Keep a fee log (date, size, fee) to set against anything farming later earns.', 'free', '~5 min a week', 0, 0, 5)];
       case 'Real-world assets': return [
         step('Day 0', `Check eligibility first: RWA products often require KYC, a jurisdiction list and a minimum ticket. Read ${n}'s terms before moving funds.`, 'free; identity documents if KYC applies', '~30 min, plus review time', 30),
         step('Day 1', `Subscribe a test amount on ${ch}, note the redemption schedule (daily, weekly or monthly windows are common), then subscribe your size.`, `${g}; any fee the terms state`, '~20 min', 20, 2),
@@ -55,7 +53,7 @@
       step('Day 0', `Use a dedicated wallet holding only what you will deposit. ${p.name} is listed on ${list}; start on ${ch}.`, `one transfer to ${ch} plus ${gas(ch)}`, '~10 min', 10, 1),
       step('Day 0', `Size it from the snapshot: TVL is ${usd(p.tvl_usd)}, so $1,000 is ${pct((1e3 / p.tvl_usd) * 100)} of the pool and $10,000 is ${pct((1e4 / p.tvl_usd) * 100)}. Deposit only what you can lose entirely.`, 'free', '~5 min', 5),
       ...core(p, sector, ch),
-      step('Weekly', 'Log every deposit (date, amount, transaction hash) and check the app for a points page. Hold for weeks, not days: deposit programs usually weight time as well as size.', `opportunity cost of the capital in ${p.name}`, '~5 min a week, 4 weeks or more', 0, 0, 5),
+      step('Weekly', 'Log every deposit (date, amount, transaction hash) and check the app for a points page. Hold for weeks: deposit programs usually weight time as well as size.', `opportunity cost of the capital in ${p.name}`, '~5 min a week, 4 weeks or more', 0, 0, 5),
       step('Exit rule', `Withdraw if TVL prints below ${usd(p.tvl_usd * (1 + worst / 100))} (${worst.toFixed(1)}% in a week, worse than 95% of this snapshot's protocols; its own last week was ${d7}, the median ${market.toFixed(1)}%), the terms change, or an exploit is reported.`, `${gas(ch)} for the withdrawal`, '~5 min', 5),
       step('If a token', 'Claim only through the official app, read every signature request, and set your sell-or-hold rule before claiming. Nothing here says a token will launch.', `${gas(ch)} for the claim`, '~10 min'),
     ];

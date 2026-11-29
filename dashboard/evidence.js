@@ -1,6 +1,5 @@
-// Launch Radar charts: the pictures of the evidence engine.js computes. curve() places one protocol on the
-// launch curve its peers fit; proofHtml() draws the held-out caps against the model, the odds against what
-// happened on the newest listings, and the bootstrap rank ranges. Every point is a number from engine.js.
+// Launch Radar charts of what engine.js computes: curve() puts a protocol on its peers' launch curve; proofHtml()
+// draws held-out caps vs the model, odds vs outcomes on the newest listings, and bootstrap rank ranges.
 (function (root) {
   'use strict';
   root.RadarCharts = ({ R, VT, OT, BAND, ROWS, PEERS, E, esc, pc }) => {
@@ -36,18 +35,18 @@
       const y = (p) => Math.log10(p.mcap_usd), t3 = Math.log10(3);
       const loo = VT.rows.map((p, i) => [y(p) + VT.final.loo[i], y(p)]), walk = VT.wf.test.map((p, i) => [y(p) + VT.final.walk[i], y(p)]);
       const diag = (d) => `M${A.sx(4.5)} ${A.sy(4.5 + d)} L${A.sx(10.5)} ${A.sy(10.5 + d)}`;
-      const capChart = `<svg class="chart" viewBox="0 0 520 330" role="img" aria-label="Held-out model value against the real market cap">${A.g}<path class="bandp" d="${diag(t3)} L${A.sx(10.5)} ${A.sy(10.5 - t3)} L${A.sx(4.5)} ${A.sy(4.5 - t3)} Z"/><path class="fit" d="${diag(0)}"/>
+      const capChart = `<svg class="chart" viewBox="0 0 520 330" role="img" aria-label="Held-out value vs real cap">${A.g}<path class="bandp" d="${diag(t3)} L${A.sx(10.5)} ${A.sy(10.5 - t3)} L${A.sx(4.5)} ${A.sy(4.5 - t3)} Z"/><path class="fit" d="${diag(0)}"/>
         ${loo.map(([m, a]) => `<circle class="pd" cx="${A.sx(m).toFixed(1)}" cy="${A.sy(a).toFixed(1)}" r="3"/>`).join('')}${walk.map(([m, a]) => `<circle class="wd" cx="${A.sx(m).toFixed(1)}" cy="${A.sy(a).toFixed(1)}" r="3.5"/>`).join('')}</svg>
         <p class="legend2"><i class="pd"></i>${loo.length} tokens, each left out of its own fit <i class="wdk"></i>${walk.length} newest, predicted from older listings only <i class="fitk"></i>model = real, band ×3</p>`;
       const bins = [[0, 0.2], [0.2, 0.4], [0.4, 0.6], [0.6, 0.8], [0.8, 1.01]].map(([a, b]) => { const g = OT.final.pairs.filter(([q]) => q >= a && q < b); return { a, b, n: g.length, pred: g.length ? g.reduce((s, x) => s + x[0], 0) / g.length : null, seen: g.length ? g.reduce((s, x) => s + x[1], 0) / g.length : null }; });
       const C = svgAxes(520, 330, 46, 30, 0, 1, 0, 1, [0, 0.25, 0.5, 0.75, 1].map((v) => [v, pc(v)]), [0, 0.25, 0.5, 0.75, 1].map((v) => [v, pc(v)]), 'token odds the model gave', 'share that records a token');
-      const calChart = `<svg class="chart" viewBox="0 0 520 330" role="img" aria-label="Token odds against the share that records a token on the newest listings">${C.g}<path class="fit" d="M${C.sx(0)} ${C.sy(0)} L${C.sx(1)} ${C.sy(1)}"/>${bins.filter((g) => g.n).map((g) => `<circle class="wd" cx="${C.sx(g.pred).toFixed(1)}" cy="${C.sy(g.seen).toFixed(1)}" r="${(3 + Math.sqrt(g.n)).toFixed(1)}"/><text x="${(C.sx(g.pred) + 6 + Math.sqrt(g.n)).toFixed(1)}" y="${(C.sy(g.seen) + 3).toFixed(1)}">${g.n}</text>`).join('')}</svg>`;
+      const calChart = `<svg class="chart" viewBox="0 0 520 330" role="img" aria-label="Odds vs outcome">${C.g}<path class="fit" d="M${C.sx(0)} ${C.sy(0)} L${C.sx(1)} ${C.sy(1)}"/>${bins.filter((g) => g.n).map((g) => `<circle class="wd" cx="${C.sx(g.pred).toFixed(1)}" cy="${C.sy(g.seen).toFixed(1)}" r="${(3 + Math.sqrt(g.n)).toFixed(1)}"/><text x="${(C.sx(g.pred) + 6 + Math.sqrt(g.n)).toFixed(1)}" y="${(C.sy(g.seen) + 3).toFixed(1)}">${g.n}</text>`).join('')}</svg>`;
       const all = OT.final.pairs, predAll = all.reduce((s, x) => s + x[0], 0) / all.length, seenAll = all.reduce((s, x) => s + x[1], 0) / all.length;
       const top = ROWS.slice(0, 24), RW = 1040, RH = 15 * top.length + 30, worst = Math.max(...top.map((r) => r.range[1])), rx = (k) => 230 + ((k - 1) / (worst - 1 || 1)) * (RW - 250);
-      const rankChart = `<svg class="chart" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="Rank range across bootstrap refits for the top rows">${top.map((r, i) => `<text x="0" y="${18 + i * 15}">${r.rank}. ${esc(r.name.slice(0, 30))}</text><line class="rr" x1="${rx(r.range[0]).toFixed(1)}" x2="${rx(r.range[1]).toFixed(1)}" y1="${14 + i * 15}" y2="${14 + i * 15}"/><circle class="iv" cx="${rx(r.rank).toFixed(1)}" cy="${14 + i * 15}" r="3.5"/>`).join('')}<text x="230" y="${RH - 4}">rank 1</text><text x="${RW - 10}" y="${RH - 4}" text-anchor="end">rank ${worst}</text></svg>`;
-      return `<div class="detail"><section class="panel"><h2>heldOutValue() · the model against real caps it never saw · ${pc(BAND.loo.x3)} of left-out and ${pc(BAND.walk.x3)} of walk-forward caps land within ×3</h2><div class="pad">${capChart}</div></section>
+      const rankChart = `<svg class="chart" viewBox="0 0 ${RW} ${RH}" role="img" aria-label="Rank ranges">${top.map((r, i) => `<text x="0" y="${18 + i * 15}">${r.rank}. ${esc(r.name.slice(0, 30))}</text><line class="rr" x1="${rx(r.range[0]).toFixed(1)}" x2="${rx(r.range[1]).toFixed(1)}" y1="${14 + i * 15}" y2="${14 + i * 15}"/><circle class="iv" cx="${rx(r.rank).toFixed(1)}" cy="${14 + i * 15}" r="3.5"/>`).join('')}<text x="230" y="${RH - 4}">rank 1</text><text x="${RW - 10}" y="${RH - 4}" text-anchor="end">rank ${worst}</text></svg>`;
+      return `<div class="detail"><section class="panel"><h2>heldOutValue() · model vs real caps it never saw: ${pc(BAND.loo.x3)} left out, ${pc(BAND.walk.x3)} walk-forward within ×3</h2><div class="pad">${capChart}</div></section>
         <section class="panel"><h2>heldOutOdds() · odds against what happened, ${all.length} newest listings</h2><div class="pad">${calChart}<p class="small">Dots are bands of odds, sized by count. On the newest listings the odds run low (${pc(predAll)} given, ${pc(seenAll)} recorded a token) yet beat the base rate (Brier ${OT.final.walk.toFixed(3)} vs ${OT.steps[0].walk.toFixed(3)}): read them as a floor.</p></div></section>
-        <section class="panel" style="grid-column:1/-1"><h2>bootstrapRanks() · the top 24 by implied value: the dot is the rank on this snapshot, the bar its 90% range across ${E.MODEL.refits} refits on resampled data</h2><div class="pad">${rankChart}</div></section></div>`;
+        <section class="panel" style="grid-column:1/-1"><h2>bootstrapRanks() · top 24: dot = rank, bar = its 90% range across ${E.MODEL.refits} refits</h2><div class="pad">${rankChart}</div></section></div>`;
     }
 
     return { curve, proofHtml };

@@ -9,6 +9,7 @@
   const { vt: VT, ot: OT, band: BAND, boot: BOOT, rows: ROWS, peers: PEERS, excluded: ASIDE, account: ACC } = R;
   const BY = new Map(ROWS.map((r) => [r.slug, r]));
   const { curve, proofHtml } = window.RadarCharts({ R, VT, OT, BAND, ROWS, PEERS, E, esc: (s) => esc(s), pc: (x) => pc(x) });
+  const { save, peers, aside } = window.RadarExtras({ app, E, PEERS, ASIDE, esc: (s) => esc(s), usd: (n) => usd(n) });
 
   // ── formatting
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -47,11 +48,11 @@
     const flat = VT.steps[0], v = VT.final, o = OT.final, base = OT.steps[0], farm = ROWS.filter((r) => E.verdictFor(r, a).call === 'FARM').length;
     return [
       ['Held-out miss, walk-forward', '×' + v.walkX.toFixed(2), `vs ×${flat.walkX.toFixed(2)} flat; left out ×${v.looX.toFixed(2)} vs ×${flat.looX.toFixed(2)}`],
-      ['Is the printed range honest?', `${pc(BAND.walk.p50)} · ${pc(BAND.walk.p80)}`, `newer caps inside P25–75 · P10–90 (stated 50 · 80); left out ${pc(BAND.loo.p50)} · ${pc(BAND.loo.p80)}`],
+      ['Is the printed range honest?', `${pc(BAND.walk.p50)} · ${pc(BAND.walk.p80)}`, `newer caps in P25–75 · P10–90 (stated 50 · 80); left out ${pc(BAND.loo.p50)} · ${pc(BAND.loo.p80)}`],
       ['Token odds, Brier', o.walk.toFixed(3), `walk-forward vs ${base.walk.toFixed(3)} base; 10-fold ${o.cv.toFixed(3)} vs ${base.cv.toFixed(3)}`],
       ['Terms that survived both tests', `${termsKept(VT)} · ${termsKept(OT)}`, 'value · odds; the rest are shown, not used'],
       ['Worth farming, your scenario', `${farm} of ${ROWS.length}`, `beats a ${a.tbill}% T-bill after fees, at ${'$' + a.bar}/h or better`],
-      ['Watchlist ranked', `${count((r) => r.segment === 'watchlist')} / ${SNAP.watchlist.length}`, `plus ${count((r) => r.segment === 'parent-listed')} parent-listed and ${count((r) => r.segment === 'early')} early`],
+      ['Watchlist ranked', `${count((r) => r.segment === 'watchlist')} / ${SNAP.watchlist.length}`, `+ ${count((r) => r.segment === 'parent-listed')} parent-listed, ${count((r) => r.segment === 'early')} early`],
     ].map(([k, v2, e]) => `<div class="kpi"><span>${k}</span><b>${v2}</b><em>${e}</em></div>`).join('');
   }
 
@@ -150,12 +151,15 @@
       <td class="r num ${cls(v.perHour)}">${money(v.perHour, 2)}<small>${r.plan.length} steps · ${v.hours.toFixed(1)} h</small></td></tr>`;
   }
 
-  // ── one protocol: how the figure is made, the verdict and its sensitivity, the plan with its costs
+  // ── one protocol: the figure, the verdict, the plan
   function detail(r, q) {
     const a = assume(q), v = E.verdictFor(r, a), parts = R.odds.parts(r.p), lg = (s) => 1 / (1 + Math.exp(-s));
     let acc = 0;
     const steps = parts.map(([t, s]) => { acc += s; return `<tr><td>${t === 'base' ? 'base rate (intercept)' : '+ ' + esc(E.TERM[t])}</td><td class="r num ${cls(s)}">${sgn(s, 2)}</td><td class="r num">${pc(lg(acc))}</td></tr>`; }).join('');
-    const grid = [a.share / 2, a.share, a.share * 2].map((s) => `<tr><td class="num">${s}%</td>${[a.deposit / 10, a.deposit / 3, a.deposit, a.deposit * 3].map((d) => { const x = E.verdictFor(r, { ...a, share: s, deposit: d }); return `<td class="r num ${x.call}">${money(x.net)}</td>`; }).join('')}</tr>`).join('');
+    const deps = [a.deposit / 10, a.deposit / 3, a.deposit, a.deposit * 3].map(Math.round);
+    const grid = [a.share / 2, a.share, a.share * 2].map((s) => `<tr><td class="num">${s}%</td>${deps.map((d) => { const x = E.verdictFor(r, { ...a, share: s, deposit: d }); return `<td class="r num ${x.call} pick" data-d="${d}" data-s="${s}" title="use $${d} at ${s}%">${money(x.net)}</td>`; }).join('')}</tr>`).join('');
+    const why = v.call === 'SKIP' ? 'fees exceed the drop.' : v.call === 'FARM' ? `net beats a ${a.tbill}% T-bill (${money(v.carry, 2)}) and $${a.bar}/h.` : `covers fees but ${v.net <= v.carry ? `trails a ${a.tbill}% T-bill (${money(v.carry, 2)})` : `pays under $${a.bar}/h`}.`;
+    const bench = [[`${a.tbill}% T-bill, ${a.weeks} wk`, money(v.carry, 2)], ['Drop if it launches', money(v.drop / r.odds, 2)], ['Fees covered from share', v.breakEven.toFixed(2) + '%'], ['T-bill beaten from share', v.tbillEven.toFixed(2) + '%'], [`Exit: TVL under (${R.F.worst.toFixed(0)}%/wk)`, usd(r.tvl * (1 + R.F.worst / 100))]];
     const near = PEERS.filter((p) => p.sector === r.sector).map((p) => [p, Math.abs(Math.log10(p.tvl / r.tvl))]).sort((x, y) => x[1] - y[1]).slice(0, 5).map((x) => x[0]);
     const back = q.toString() ? '?' + q : '';
     app.innerHTML = `<div class="detail"><section class="panel"><div class="pad"><a href="#/board${back}">← Board</a><p class="kick">#${r.rank} of ${ROWS.length} by implied value · rank ${r.range[0]}–${r.range[1]} across ${E.MODEL.refits} bootstrap refits</p>
@@ -163,7 +167,7 @@
         <div class="facts"><div><span>TVL</span><b>${usd(r.tvl)}</b></div><div><span>7-day change</span><b class="${cls(r.change7d)}">${sgn(r.change7d)}%</b></div><div><span>Listed since</span><b>${r.listedAt || 'unknown'}</b></div><div><span>No token for</span><b>${ago(r.runwayDays)}</b></div></div></div></section>
       <section class="panel hero"><div class="pad"><span class="kick">Implied value · a model estimate</span><b class="big">${money(r.implied)}</b>
         <div class="facts"><div><span>If a token launches</span><b>${usd(r.launch)}</b></div><div><span>Token odds</span><b>${pc(r.odds)}</b></div><div><span>P25–P75</span><b>${usd(r.low)}–${usd(r.high)}</b></div><div><span>P10–P90</span><b>${usd(r.p10)}–${usd(r.p90)}</b></div></div>
-        <p class="okline">✓ Recomputed in this browser; equals its board.json row (digest ${R.digest}). DefiLlama records no token for it, which is not proof it has none.</p></div></section>
+        <p class="okline">✓ Recomputed here; equals its board.json row (digest ${R.digest}). DefiLlama records no token for it; that is not proof it has none.</p></div></section>
       <div class="col"><section class="panel"><h2>How the figure is made</h2><table class="mini"><tbody>
         <tr><td>TVL, DefiLlama ${SNAP.as_of}</td><td class="r num" colspan="2">${usd(r.tvl)}</td></tr>
         <tr><td>launchValue(): cap = 10^(${R.launch.w[0].toFixed(3)} + ${R.launch.w[1].toFixed(3)} × (log10 TVL − 7.5)); slope ± ${BOOT.slopeSe.toFixed(3)}; held-out miss ×${VT.final.looX.toFixed(2)} left out, ×${VT.final.walkX.toFixed(2)} walk-forward</td><td class="r num" colspan="2"><b>${usd(r.launch)}</b></td></tr>
@@ -171,30 +175,16 @@
         <tr class="k"><td>Implied value = ${usd(r.launch)} × ${pc(r.odds)}; band from the held-out misses</td><td class="r num" colspan="2"><b>${usd(r.implied)}</b></td></tr></tbody></table></section>
         <section class="panel"><h2>Where it sits on the launch curve</h2><div class="pad">${curve(r)}</div></section>
         <section class="panel"><h2>Nearest priced peers · ${esc(r.sector)} · their tokens trade</h2><table class="mini"><thead><tr><th>Token</th><th class="r">TVL</th><th class="r">Cap</th><th class="r">Cap ÷ TVL</th><th class="r">Cap ÷ model</th></tr></thead><tbody>${near.map((p) => `<tr><td><b>${esc(p.name)}</b> <span class="mut">${esc(p.symbol || '')}</span></td><td class="r num">${usd(p.tvl)}</td><td class="r num">${usd(p.mcap)}</td><td class="r num">×${(p.mcap / p.tvl).toFixed(2)}</td><td class="r num">×${(p.mcap / p.model).toFixed(2)}</td></tr>`).join('')}</tbody></table></section></div>
-      <div class="col"><section class="panel"><h2>Farm verdict · ${call(v)} · ${usd(a.deposit)}, ${a.share}% drop share, ${a.weeks} weeks</h2><div class="pad">
-        <p class="say">${usd(a.deposit)} for ${a.weeks} weeks buys a modelled drop of ${money(v.drop, 2)} for ${money(v.fees, 2)} of fees (${v.tx} transactions at $${a.fee}) over ${v.hours.toFixed(1)} h of work: net ${money(v.net, 2)}, ${money(v.perHour, 2)} an hour against your $${a.bar}, beside ${money(v.carry, 2)} the same deposit earns in a ${a.tbill}% T-bill. Fees are covered from a ${v.breakEven.toFixed(2)}% drop share; the T-bill is beaten from ${v.tbillEven.toFixed(2)}%. Yield earned meanwhile is left out.</p>
-        <table class="mini sens"><thead><tr><th>Net by drop share × deposit</th>${[a.deposit / 10, a.deposit / 3, a.deposit, a.deposit * 3].map((d) => `<th class="r">${usd(d)}</th>`).join('')}</tr></thead><tbody>${grid}</tbody></table></div></section>
-        <section class="panel"><h2>Farm plan · ${r.plan.length} steps · ~${r.totals.min} min to set up, ${r.totals.weekly} min a week, ${r.totals.tx} transactions</h2><ol class="steps">${r.plan.map((s) => `<li><span class="when">${esc(s.when)}</span>${esc(s.do)}<div class="meta"><span><b>Cost</b> ${esc(s.cost)}${s.tx ? ` · ${money(s.tx * a.fee, 2)} at your fee` : ''}</span><span><b>Time</b> ${esc(s.time)}</span></div></li>`).join('')}</ol>
+      <div class="col"><section class="panel"><h2>verdictFor() · ${call(v)} · ${usd(a.deposit)}, ${a.share}% drop share, ${a.weeks} weeks: your assumptions</h2><div class="pad">
+        <div class="facts six"><div><span>At risk</span><b>${usd(a.deposit)}</b></div><div><span>Fees, ${v.tx} tx</span><b>${money(v.fees, 2)}</b></div><div><span>Modelled drop</span><b>${money(v.drop, 2)}</b></div><div><span>Net of fees</span><b class="${cls(v.net)}">${money(v.net, 2)}</b></div><div><span>Hands-on</span><b>${v.hours.toFixed(1)} h</b></div><div><span>Net per hour</span><b class="${cls(v.perHour)}">${money(v.perHour, 2)}</b></div></div>
+        <p class="say">${v.call}: ${why} Drop = ${usd(r.implied)} × ${a.share}% × ${usd(a.deposit)} ÷ (${usd(r.tvl)} + ${usd(a.deposit)}); yield earned meanwhile is left out.</p>
+        <div class="two"><table class="mini sens"><thead><tr><th>Net: share × deposit</th>${deps.map((d) => `<th class="r">${usd(d)}</th>`).join('')}</tr></thead><tbody>${grid}</tbody></table>
+        <table class="mini"><thead><tr><th>Benchmarks</th><th></th></tr></thead><tbody>${bench.map(([k, x]) => `<tr><td>${k}</td><td class="r num">${x}</td></tr>`).join('')}</tbody></table></div></div></section>
+        <section class="panel"><h2>Farm plan · ${r.plan.length} steps · ~${r.totals.min} min to set up, ${r.totals.weekly} min a week, ${r.totals.tx} transactions</h2><ol class="steps">${r.plan.map((s) => `<li><span class="when">${esc(s.when)}${s.weekly ? ' ×' + a.weeks : ''}</span>${esc(s.do)}<div class="meta"><span><b>Cost</b> ${esc(s.cost)}${s.tx ? ` · ${money(s.tx * a.fee, 2)} at your fee` : ''}</span><span><b>Time</b> ${esc(s.time)}</span></div></li>`).join('')}</ol>
+        <p class="allin">All in: ${r.plan.length} steps over ${a.weeks} weeks · ${r.totals.min} min to set up + ${r.totals.weekly} min × ${a.weeks} weeks = ${v.hours.toFixed(1)} h · ${v.tx} transactions with the exit = ${money(v.fees, 2)} at $${a.fee} · ${usd(a.deposit)} of capital at risk</p>
         <p class="note">${r.flags.map(esc).join(' ')} Not advice: farming can lose the whole deposit; no token, allocation or launch is known.</p></section></div></div>`;
+    app.querySelectorAll('td.pick').forEach((c) => c.addEventListener('click', () => { const n = new URLSearchParams(q); n.set('deposit', c.dataset.d); n.set('share', c.dataset.s); go('p/' + encodeURIComponent(r.slug), n); }));
   }
-
-  // Export what the table shows, with the verdict under the current assumptions.
-  function save(kind, rows, a) {
-    const recs = rows.map((r) => ({ rank: r.rank, rank_range: r.range.join('-'), slug: r.slug, name: r.name, segment: r.segment, tvl_usd: r.tvl, launch_value_usd: Math.round(r.launch), token_odds: +r.odds.toFixed(4), implied_value_usd: r.implied, p25_usd: r.low, p75_usd: r.high, verdict: r.v.call, drop_usd: +r.v.drop.toFixed(2), fees_usd: +r.v.fees.toFixed(2), tbill_usd: +r.v.carry.toFixed(2), net_usd: +r.v.net.toFixed(2), net_per_hour_usd: +r.v.perHour.toFixed(2), hours: +r.v.hours.toFixed(2), steps: r.plan.length }));
-    const body = kind === 'json' ? JSON.stringify({ assumptions: a, model: E.MODEL.version, rows: recs }, null, 1) : [Object.keys(recs[0] || {}).join(','), ...recs.map((x) => Object.values(x).map((v) => (/[",]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(','))].join('\n');
-    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([body], { type: kind === 'json' ? 'application/json' : 'text/csv' })), download: `launch-radar.${kind}` });
-    link.click();
-    URL.revokeObjectURL(link.href);
-  }
-
-  // ── the protocols kept off the board
-  function list(title, note, head, rows) {
-    app.innerHTML = `<section class="panel"><h2>${title}</h2><p class="pad mut">${note}</p><table class="grid"><thead><tr>${head.map((h, i) => `<th class="${i > 1 ? 'r' : ''}">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></section>`;
-  }
-  const peers = () => list(`Traded peers · ${PEERS.length} tokens with a usable market cap price launchValue()`, 'They fit the curve and are never ranked: a token that already trades is not a launch to come.', ['Token', 'Category', 'TVL', 'Market cap', 'Cap ÷ model'],
-    PEERS.map((p) => `<tr><td><b>${esc(p.name)}</b> <span class="mut">${esc(p.symbol || '')}</span></td><td>${esc(p.category || '–')}</td><td class="r num">${usd(p.tvl)}</td><td class="r num">${usd(p.mcap)}</td><td class="r num">×${(p.mcap / p.model).toFixed(2)}</td></tr>`));
-  const aside = () => list(`Set aside · ${ASIDE.length} record no token but are not a launch of their own`, "The house rule's name and category tests, plus protocols sharing a name with a trading token. Watchlist slugs are never set aside.", ['Protocol', 'Category', 'TVL', 'Reason'],
-    ASIDE.map((e) => `<tr><td><b>${esc(e.name)}</b></td><td>${esc(e.category || '–')}</td><td class="r num">${usd(e.tvl)}</td><td class="r t2">${esc(e.why)}</td></tr>`));
 
   render();
 })();

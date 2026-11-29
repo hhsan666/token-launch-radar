@@ -1,19 +1,15 @@
-// Launch Radar engine: the model, its held-out tests, the accounting and the board. main.ts runs it to write
-// board.json and the page runs it on the same snapshot, so every number shown is computed here, from the
-// snapshot's own fields. No protocol name is special-cased.
-//
+// Launch Radar engine: model, held-out tests, accounting, board. main.ts runs it for board.json and the page
+// runs it on the same snapshot: every number shown comes from the snapshot's fields. No name is special-cased.
 //   implied value = launchValue() × tokenOdds()
-//   launchValue()  what a token would be worth if one launched: market cap ~ TVL over the tokens that trade
-//   tokenOdds()    how often a stand-alone protocol of this size, growth, age, sector and category records a
-//                  token: logistic regression over the 442 protocols the house rules leave stand-alone
-//   heldOutValue() / heldOutOdds()  each candidate (TVL, 7-day growth, days with no token, sector, category,
-//                  chain count, a placebo) in that fixed order, kept only if it lowers the error in BOTH tests:
-//                  leave-one-out (10-fold for odds) and walk-forward (older 60% by listing predict newer 40%)
+//   launchValue()  a token's worth if one launched: market cap ~ TVL over the tokens that trade
+//   tokenOdds()    how often a stand-alone protocol like this records a token (logistic, 442 protocols)
+//   heldOutValue() / heldOutOdds()  candidates (TVL, 7-day growth, days with no token, sector, category, chain
+//                  count, a placebo) in fixed order, kept only if they lower the error in BOTH tests: leave-one-
+//                  out (10-fold for odds) and walk-forward (the older 60% by listing predict the newer 40%)
 //   rangeHonesty() the printed P25–P75 / P10–P90 bands, tested on both held-out sets
-//   bootstrapRanks() 100 refits on resampled data: each row's rank range and each coefficient's s.e.
-//   verdictFor()   net = expected drop − fees; FARM when it beats a T-bill on the same deposit and pays the
-//                  reader's hourly bar, MARGINAL when it covers its fees, SKIP when it does not; under the
-//                  reader's assumptions (never the snapshot's)
+//   bootstrapRanks() 100 refits on resampled data: rank ranges and coefficient s.e.
+//   verdictFor()   net = drop − fees; FARM if it beats a T-bill and the reader's hourly bar, MARGINAL if it
+//                  covers its fees, SKIP if not; the reader's assumptions, never the snapshot's
 (function (root) {
   'use strict';
   const PLANS = typeof module === 'object' && module.exports ? require('./plans.js') : root.RadarPlans;
@@ -96,7 +92,7 @@
     return { sector: (p) => sEff(sectorOf(p.category)) - base, category: cEff };
   }
 
-  // ══ launchValue(): log10 market cap on the kept terms, least squares, over the tokens that trade ══════
+  // ══ launchValue(): log10 market cap on the kept terms, least squares, over the tokens that trade
   const peerSet = (snap) => snap.protocols.filter((p) => hasToken(p) && p.mcap_usd > 0 && p.tvl_usd > 0);
   function fitValue(rows, terms, k, F) {
     const y = rows.map((p) => Math.log10(p.mcap_usd));
@@ -142,7 +138,7 @@
     return { ...q, loo: { x3: share(miss, -t3, t3), p50: nested(0.25, 0.75), p80: nested(0.1, 0.9) }, walk: { x3: share(walk, -t3, t3), p50: share(walk, q.p25, q.p75), p80: share(walk, q.p10, q.p90) } };
   }
 
-  // ══ tokenOdds(): logistic regression of "records a token" over the stand-alone protocols ═══════════
+  // ══ tokenOdds(): logistic regression of "records a token" over the stand-alone protocols
   function fitOdds(rows, terms, k, F) {
     // Sector and category enter as the log-odds of their shrunk token share, fitted on these rows only.
     const Y = rows.map((p) => (hasToken(p) ? 1 : 0)), rate = mean(Y), lg = (x) => Math.log(x / (1 - x)), clip = (x) => Math.min(0.97, Math.max(0.03, x));
@@ -199,7 +195,7 @@
     return { n: rows.length, tokens: rows.filter(hasToken).length, walkN: wf.test.length, walkFrom: wf.from, terms, k, steps, final: cur, age, rows };
   }
 
-  // ══ bootstrapRanks(): refit both models on resampled rows; ranks and coefficients vary as the data does ══
+  // ══ bootstrapRanks(): refit both models on resampled rows; ranks and coefficients vary as the data does
   function bootstrapRanks(snap, F, vt, ot, ranked) {
     const peers = peerSet(snap).sort(bySlug), draw = rng(MODEL.seed), pick = (rows) => rows.map(() => rows[Math.floor(draw() * rows.length)]);
     const pos = ranked.map(() => []), slope = [], oddsW = [];
@@ -215,7 +211,7 @@
     return { ranges: pos.map((r) => [Math.round(quantile(r, 0.05)), Math.round(quantile(r, 0.95))]), slopeSe: sd(slope), oddsSe: oddsW[0].map((_, j) => sd(oddsW.map((w) => w[j]))) };
   }
 
-  // ══ verdictFor(): arithmetic on one row under the reader's assumptions ═══════════════════════════════
+  // ══ verdictFor(): arithmetic on one row under the reader's assumptions
   function verdictFor(r, a) {
     const tx = r.totals.tx + 1; // the plan's transactions plus the withdrawal
     const hours = (r.totals.min + r.totals.weekly * a.weeks) / 60;
@@ -226,7 +222,7 @@
     return { drop, fees, carry, tx, hours, net, perHour, breakEven, tbillEven, call: net <= 0 ? 'SKIP' : net > carry && perHour >= a.bar ? 'FARM' : 'MARGINAL' };
   }
 
-  // ══ accountAll() and boardDigest() ═══════════════════════════════════════════════════════════════════
+  // ══ accountAll() and boardDigest()
   const BUCKETS = [['priced', 'Token trades, priced peer'], ['capless', 'Token, no usable cap'], ['staking', 'Out: liquid staking'], ['bridge', 'Out: bridge'], ['exchange', 'Out: exchange'], ['wrapped', 'Out: wrapped/staked name'], ['version', 'Out: later version'], ['family', 'Out: same name as a token'], ['watchlist', 'Ranked: watchlist'], ['parent-listed', 'Ranked: parent-listed'], ['early', 'Ranked: early, below floor']];
   function accountAll(snap, rows, excluded) {
     const n = Object.fromEntries(BUCKETS.map(([k]) => [k, 0]));
@@ -244,7 +240,7 @@
     return h.toString(16).padStart(8, '0');
   }
 
-  // ══ what is not a launch of its own ════════════════════════════════════════════════════════════════
+  // ══ what is not a launch of its own
   // The house watchlist rule restated (its parentProtocol test is the one the snapshot cannot show).
   function ruleExclusion(p) {
     const c = p.category;
