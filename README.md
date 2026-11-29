@@ -8,7 +8,7 @@
 
 ![The board](screenshots/1-board.jpg)
 
-Four captures, 1080 pixels wide: the board, a protocol's detail, the FARM rows under the default assumptions, and the evidence.
+Four captures, 1080 pixels wide: the board, a protocol's detail, all 31 FARM rows under the default assumptions (from the table down), and the evidence.
 
 ## One engine, two runs
 

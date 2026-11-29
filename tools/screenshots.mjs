@@ -1,11 +1,12 @@
-// Captures the three dashboard screenshots from a main.ts output directory, in headless Chromium with every
+// Captures the four dashboard screenshots from a main.ts output directory, in headless Chromium with every
 // non-file request blocked (proof that the page renders with no network). Not run by the grader.
 //
 //   node tools/screenshots.mjs <output dir> <screenshots dir>
 //
 // Each capture is WIDTH x HEIGHT CSS pixels at scale 1 (default 1080 x 1440, portrait: the gate takes a long
-// side up to 1440 and a short side from 800). A PNG over MAX bytes is re-encoded as JPEG, quality stepping
-// down, until it fits; four at MAX keep the dossier under its 1.5 MiB.
+// side up to 1440 and a short side from 800). A capture with a start selector begins at that element's panel,
+// as if scrolled there: the FARM list starts at the table so every FARM row fits. A PNG over MAX bytes is
+// re-encoded as JPEG, quality stepping down, until it fits; four at MAX keep the dossier under its 1.5 MiB.
 
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -27,8 +28,8 @@ const HEIGHT = Number(process.env.HEIGHT || 1440);
 
 const SHOTS = [
   ['1-board', '#/board'],
-  ['2-detail', null], // filled with the top watchlist row's slug below
-  ['3-filtered', '#/board?verdict=FARM&assume=1&sort=perHour&dir=desc'],
+  ['2-detail', null], // filled below with the row that nets the most per hour under the default assumptions
+  ['3-filtered', '#/board?verdict=FARM&assume=1&sort=perHour&dir=desc', '.bar'],
   ['4-evidence', '#/evidence'],
 ];
 
@@ -56,18 +57,20 @@ SHOTS[1][1] = '#/p/' + encodeURIComponent(detailSlug);
 
 mkdirSync(shotDir, { recursive: true });
 for (const f of readdirSync(shotDir)) if (/^\d-.*\.(png|jpe?g)$/.test(f)) rmSync(join(shotDir, f));
-for (const [name, hash] of SHOTS) {
+for (const [name, hash, from] of SHOTS) {
   await page.setViewportSize({ width: WIDTH, height: HEIGHT });
   await page.goto(page0 + hash);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(250);
   // A view shorter than HEIGHT is captured at its own height, never under the gate's 800-pixel short side.
-  const h = Math.max(800, Math.min(HEIGHT, await page.evaluate(() => Math.ceil(document.querySelector('.foot').getBoundingClientRect().bottom + 12))));
-  if (h !== HEIGHT) await page.setViewportSize({ width: WIDTH, height: h });
-  let buf = await page.screenshot({ type: 'png' });
+  const top = from ? await page.evaluate((sel) => Math.floor(document.querySelector(sel).closest('section').getBoundingClientRect().top + window.scrollY - 10), from) : 0;
+  const h = Math.max(800, Math.min(HEIGHT, await page.evaluate(() => Math.ceil(document.querySelector('.foot').getBoundingClientRect().bottom + 12)) - top));
+  if (h !== HEIGHT && !from) await page.setViewportSize({ width: WIDTH, height: h });
+  const opt = from ? { fullPage: true, clip: { x: 0, y: top, width: WIDTH, height: h } } : {};
+  let buf = await page.screenshot({ type: 'png', ...opt });
   let file = `${name}.png`;
   for (let q = 92; buf.length > MAX && q >= 50; q -= 4) {
-    buf = await page.screenshot({ type: 'jpeg', quality: q });
+    buf = await page.screenshot({ type: 'jpeg', quality: q, ...opt });
     file = `${name}.jpg`;
   }
   writeFileSync(join(shotDir, file), buf);

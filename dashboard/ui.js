@@ -15,7 +15,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const usd = E.usd;
   const money = (x, d = 0) => (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
-  const sgn = (x, d = 1) => (x === null ? '–' : (x > 0 ? '+' : '') + x.toFixed(d));
+  const sgn = (x, d = 1, u = '') => (x === null ? '–' : (x > 0 ? '+' : '') + x.toFixed(d) + u);
   const cls = (x) => (x === null ? 'mut' : x >= 0 ? 'up' : 'down');
   const pc = (x) => Math.round(x * 100) + '%';
   const ago = (d) => (d === null ? '?' : d >= 365 ? (d / 365).toFixed(1) + ' yr' : d + ' d');
@@ -144,7 +144,7 @@
     const v = r.v;
     return `<tr data-s="${esc(r.slug)}"><td class="rank"><b>${r.rank}</b><small>${r.range[0]}–${r.range[1]}</small></td>
       <td class="pname"><b>${esc(r.name)}</b>${r.flags.length ? ` <span class="flag" title="${esc(r.flags.join(' '))}">⚑${r.flags.length}</span>` : ''}<small>${seg(r.segment)} ${esc(r.category || 'No category')} · ${esc(r.chains[0] || '')}${r.chains.length > 1 ? ' +' + (r.chains.length - 1) : ''}</small></td>
-      ${td(usd(r.tvl))}<td class="r num ${cls(r.change7d)}">${sgn(r.change7d)}%</td>${td(ago(r.runwayDays))}
+      ${td(usd(r.tvl))}<td class="r num ${cls(r.change7d)}">${sgn(r.change7d, 1, '%')}</td>${td(ago(r.runwayDays))}
       <td><div class="odds"><i style="width:${(r.odds * 100).toFixed(0)}%"></i></div><small class="num">${pc(r.odds)}</small></td>
       ${td(usd(r.launch))}
       <td class="vcell"><span class="num">${usd(r.implied)}</span><small class="num mut">${usd(r.low)}–${usd(r.high)}</small><div class="band"><i style="left:${pos(r.low)}%;width:${(pos(r.high) - pos(r.low)).toFixed(1)}%"></i><b style="left:calc(${pos(r.implied)}% - 1px)"></b></div></td>
@@ -165,7 +165,7 @@
     const back = q.toString() ? '?' + q : '';
     app.innerHTML = `<div class="detail"><section class="panel"><div class="pad"><a href="#/board${back}">← Board</a><p class="kick">#${r.rank} of ${ROWS.length} by implied value · rank ${r.range[0]}–${r.range[1]} across ${E.MODEL.refits} bootstrap refits</p>
         <h2 class="name">${esc(r.name)}</h2><p>${seg(r.segment)} ${call(v)} <span class="mut">${esc(r.category || 'No category')} · ${esc(r.sector)} · ${r.chains.map(esc).join(', ')}</span></p>
-        <div class="facts"><div><span>TVL</span><b>${usd(r.tvl)}</b></div><div><span>7-day change</span><b class="${cls(r.change7d)}">${sgn(r.change7d)}%</b></div><div><span>Listed since</span><b>${r.listedAt || 'unknown'}</b></div><div><span>No token for</span><b>${ago(r.runwayDays)}</b></div></div></div></section>
+        <div class="facts"><div><span>TVL</span><b>${usd(r.tvl)}</b></div><div><span>7-day change</span><b class="${cls(r.change7d)}">${sgn(r.change7d, 1, '%')}</b></div><div><span>Listed since</span><b>${r.listedAt || 'unknown'}</b></div><div><span>No token for</span><b>${ago(r.runwayDays)}</b></div></div></div></section>
       <section class="panel hero"><div class="pad"><span class="kick">Implied value · a model estimate</span><b class="big">${money(r.implied)}</b>
         <div class="facts"><div><span>If a token launches</span><b>${usd(r.launch)}</b></div><div><span>Token odds</span><b>${pc(r.odds)}</b></div><div><span>P25–P75</span><b>${usd(r.low)}–${usd(r.high)}</b></div><div><span>P10–P90</span><b>${usd(r.p10)}–${usd(r.p90)}</b></div></div>
         <p class="okline">✓ Recomputed here; equals its board.json row (digest ${R.digest}). DefiLlama records no token for it; that is not proof it has none.</p></div></section>
