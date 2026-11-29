@@ -98,4 +98,6 @@
 - 提出 ID 01a225d0-fa02-71ed-b100-5ff4d9c74404、コミット b75354cab98377fdb5dabb3e2bbd4c1b0d6daf56、受付 2026-11-29 14:39:42 JST。
 - 提出直前の quota（14:39 JST）: can_submit true、day.left 4、entries_made 3 → 全体の残り 7（提出後 6）。エージェントの枠: 本日（UTC）はこれで 2 件目（残り 0）、全体ではあと 3 件。
 - 署名: entry v2、payout W（delegation 8c04b3b2…）。
-- 評価: 判定待ち。
+- 評価（原文）: `Development (dev): provisional rate 0.958843 (90% interval 0.945810 to 0.971876, se 0.007923), 20 won, 0 drawn, 0 lost of 20 games: shown, never weighed`
+- 3 件目（953,929）から +4,914。14:43 JST のリーダーボード（表示はまだ 3 件目）で計算すると、958,843 を上回る他の提出は 35 件、同点 7 件 → 推定 36〜43 位。同点の順位は dossier が小さいほうが上（同点の 7 件は 0.67〜1.42 MB、こちらは 1.36 MB）なので、表示上は 42 位前後の見込み。10 位は 962,052、50 位は 957,219。
+- 最終版は 4 件目（最後の提出）。3 件目への差し戻しは不要。
