@@ -3,8 +3,8 @@
 //
 //   node tools/screenshots.mjs <output dir> <screenshots dir>
 //
-// Each capture is 1440 x 900 CSS pixels at scale 1 (long side 1440, short side 900: inside the gate's
-// limits). A PNG over the dossier's comfortable size is re-encoded as JPEG until it fits.
+// Each capture is SIZE x SIZE CSS pixels at scale 1 (default 1080: the gate takes a long side up to 1440
+// and a short side from 800). A PNG over MAX bytes is re-encoded as JPEG, quality stepping down, until it fits.
 
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -21,15 +21,16 @@ if (!outDir || !shotDir) {
 }
 const page0 = pathToFileURL(join(outDir, 'dashboard', 'index.html')).href;
 const MAX = 350 * 1024;
+const SIZE = Number(process.env.SIZE || 1080);
 
 const SHOTS = [
   ['1-board', '#/board'],
   ['2-detail', null], // filled with the top watchlist row's slug below
-  ['3-filtered', '#/board?seg=early,parent-listed&beat=1&sort=perTvl&dir=desc'],
+  ['3-filtered', '#/board?verdict=FARM&assume=1&sort=perHour&dir=desc'],
 ];
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: 'dark' });
+const ctx = await browser.newContext({ viewport: { width: SIZE, height: SIZE }, deviceScaleFactor: 1, colorScheme: 'dark' });
 const blocked = [];
 await ctx.route('**/*', (route) => {
   const url = route.request().url();
