@@ -71,5 +71,7 @@
 - ご本人の了承（「about変えました。提出してください。」）を受けて提出。About は GitHub API で確認済み（description 261 文字、website と topics も一致）。
 - 提出 ID 01a224e9-ef84-73ea-8529-0d9196075697、コミット 69bd1cec02b77be08425be2c81b46d35954f0dbb、受付 2026-11-29 10:27:20 JST。
 - 受付・作業記録の判定: entry_signature pass（delegation 8c04b3b2…、payout W）、repo_readme / repo_about pass、thinking_committed pass、thinking_reproduces 72.3%、transcripts_run_record pass、thinking_own_work pass。
-- 審査員の評価: 判定待ち。
+- 審査員の評価（原文）: `Development (dev): provisional rate 0.953929 (90% interval 0.940016 to 0.967841, se 0.008458), 20 won, 0 drawn, 0 lost of 20 games: shown, never weighed`
+- 位置づけ（2026-11-29 10:34 JST のリーダーボードから計算。表示はまだ提出 2 のまま）: 0.953929 を上回る他の提出は 106 件 → 推定 107 位 / 21,893 件。100 位 954,756、200 位 951,425。選考の線（40 位の区間下限 945,810）と入賞の線（10 位の区間下限 949,612）に区間上限 967,841 が届く。
+- 提出 2（0.916145、12 戦）から +0.0378。標準誤差は 0.0085 に縮小。
 - 提出回数はこれで 3 回（ご指示の上限）。最後の提出 = 最終版。
