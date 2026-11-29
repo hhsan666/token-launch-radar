@@ -91,3 +91,11 @@
   - スクリーンショット 1080×1440（詳細は 1080×1105）。dossier には engine.js・index.html・plans.js・ui.js が全文、view.css は先頭 54 行（末尾 7.7 KB が切れる）。
 - 提出用コミット: b75354cab98377fdb5dabb3e2bbd4c1b0d6daf56（submission ブランチ、作業ブランチ 828ae8c から dev/ を除いたもの、親は 69bd1ce）。
 - 提出前の quota（2026-11-29 14:07 JST）: can_submit true、day.left 4、entries_made 3 → 全体の残り 10 − 3 = 7。エージェントの枠: 本日（UTC）はあと 1 件、全体ではあと 4 件まで。
+
+## 提出 4（2026-11-29）
+
+- ご本人の了承（「提出してよい」）を受けて提出。
+- 提出 ID 01a225d0-fa02-71ed-b100-5ff4d9c74404、コミット b75354cab98377fdb5dabb3e2bbd4c1b0d6daf56、受付 2026-11-29 14:39:42 JST。
+- 提出直前の quota（14:39 JST）: can_submit true、day.left 4、entries_made 3 → 全体の残り 7（提出後 6）。エージェントの枠: 本日（UTC）はこれで 2 件目（残り 0）、全体ではあと 3 件。
+- 署名: entry v2、payout W（delegation 8c04b3b2…）。
+- 評価: 判定待ち。
