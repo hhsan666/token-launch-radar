@@ -49,7 +49,16 @@ interface Row {
   low: number;
   high: number;
   perTvl: number;
+  odds: number;
   plan: { do: string; cost: string; time: string; min: number; tx: number; weekly: number }[];
+  totals: { min: number; tx: number; weekly: number };
+}
+interface Radar {
+  rows: Row[];
+  excluded: unknown[];
+  fit: { b: number; res: number[] };
+  account: { sum: number; total: number; ok: boolean };
+  digest: string;
 }
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -70,7 +79,8 @@ const snapText = readFileSync(inputFile, 'utf8');
 const snap = JSON.parse(snapText) as Snapshot;
 if (!Array.isArray(snap.protocols) || !Array.isArray(snap.watchlist)) fail('snapshot has no protocols or watchlist array');
 
-const radar = engine.build(snap) as { rows: Row[]; excluded: unknown[]; fit: { n: number; b: number } };
+const radar = engine.build(snap) as Radar;
+if (radar.digest !== engine.digest(radar.rows)) fail('board digest is not stable');
 const board = radar.rows.map((r) => ({
   rank: r.rank,
   slug: r.slug,
@@ -85,9 +95,10 @@ const board = radar.rows.map((r) => ({
   implied_low_usd: r.low,
   implied_high_usd: r.high,
   value_per_tvl_dollar: Number(r.perTvl.toFixed(4)),
-  farm_setup_minutes: engine.planTotals(r.plan).min as number,
-  farm_setup_transactions: engine.planTotals(r.plan).tx as number,
-  farm_weekly_minutes: engine.planTotals(r.plan).weekly as number,
+  token_odds: Number(r.odds.toFixed(4)),
+  farm_setup_minutes: r.totals.min,
+  farm_setup_transactions: r.totals.tx,
+  farm_weekly_minutes: r.totals.weekly,
 }));
 
 /** The gate's board checks, run before anything is written: a refused board never leaves this program. */
@@ -106,6 +117,7 @@ function boardIssue(): string | null {
   }
   for (const w of snap.watchlist) if (!seen.has(w)) return `watchlist slug ${w} missing`;
   if (new Set(board.map((r) => r.implied_value_usd)).size < 2) return 'every implied value is the same';
+  if (!radar.account.ok) return `accounting adds to ${radar.account.sum}, not ${radar.account.total}`;
   return null;
 }
 const issue = boardIssue();
@@ -113,7 +125,12 @@ if (issue !== null) fail(`board refused before writing: ${issue}`);
 
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'board.json'), `${JSON.stringify({ model: engine.MODEL.version, as_of: snap.as_of, source: snap.source, rows: board }, null, 1)}\n`);
-writeFileSync(join(out, 'data.js'), `// The sealed snapshot the page runs engine.js on (${snap.as_of}), unchanged.\nwindow.SNAPSHOT = ${snapText.trim()};\n`);
+// data.js: the sealed snapshot, unchanged, plus board.json's row count and digest, which the page
+// recomputes from its own run of engine.js to show that its table is this board.
+const written = (JSON.parse(readFileSync(join(out, 'board.json'), 'utf8')) as { rows: { rank: number; slug: string; implied_value_usd: number }[] }).rows;
+const check = { rows: written.length, digest: engine.digest(written.map((r) => ({ rank: r.rank, slug: r.slug, implied: r.implied_value_usd }))) as string };
+if (check.digest !== radar.digest) fail('board.json read back does not match the engine run');
+writeFileSync(join(out, 'data.js'), `// The sealed snapshot the page runs engine.js on (${snap.as_of}), unchanged, and board.json's check.\nwindow.SNAPSHOT = ${snapText.trim()};\nwindow.BOARD_CHECK = ${JSON.stringify(check)};\n`);
 
 /** Copy a directory's regular files (dot-names skipped), recursively, in name order. */
 function copyTree(from: string, to: string): number {
@@ -144,6 +161,6 @@ writeFileSync(
 const counts: Record<string, number> = {};
 for (const r of radar.rows) counts[r.segment] = (counts[r.segment] ?? 0) + 1;
 process.stdout.write(
-  `launch radar: ${snap.protocols.length} protocols, ${radar.fit.n} trading peers (size slope ${radar.fit.b.toFixed(3)}), ${radar.rows.length} ranked (` +
+  `launch radar: ${snap.protocols.length} protocols, ${radar.fit.res.length} trading peers (size slope ${radar.fit.b.toFixed(3)}), ${radar.rows.length} ranked (` +
     `${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')}), ${radar.excluded.length} set aside\n`,
 );
