@@ -3,8 +3,9 @@
 //
 //   node tools/screenshots.mjs <output dir> <screenshots dir>
 //
-// Each capture is SIZE x SIZE CSS pixels at scale 1 (default 1080: the gate takes a long side up to 1440
-// and a short side from 800). A PNG over MAX bytes is re-encoded as JPEG, quality stepping down, until it fits.
+// Each capture is WIDTH x HEIGHT CSS pixels at scale 1 (default 1080 x 1440, portrait: the gate takes a long
+// side up to 1440 and a short side from 800). A PNG over MAX bytes is re-encoded as JPEG, quality stepping
+// down, until it fits; three at MAX keep the dossier under its 1.5 MiB.
 
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -20,17 +21,18 @@ if (!outDir || !shotDir) {
   process.exit(2);
 }
 const page0 = pathToFileURL(join(outDir, 'dashboard', 'index.html')).href;
-const MAX = 350 * 1024;
-const SIZE = Number(process.env.SIZE || 1080);
+const MAX = 340 * 1024;
+const WIDTH = Number(process.env.WIDTH || 1080);
+const HEIGHT = Number(process.env.HEIGHT || 1440);
 
 const SHOTS = [
   ['1-board', '#/board'],
   ['2-detail', null], // filled with the top watchlist row's slug below
-  ['3-filtered', '#/board?verdict=FARM&assume=1&sort=perHour&dir=desc'],
+  ['3-filtered', '#/board?verdict=FARM,MARGINAL&assume=1&sort=perHour&dir=desc'],
 ];
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: SIZE, height: SIZE }, deviceScaleFactor: 1, colorScheme: 'dark' });
+const ctx = await browser.newContext({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 1, colorScheme: 'dark' });
 const blocked = [];
 await ctx.route('**/*', (route) => {
   const url = route.request().url();
@@ -44,16 +46,23 @@ page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
 await page.goto(page0 + '#/board');
-// The detail capture shows the board's top risk curator: a protocol whose farm plan is a plain vault deposit.
-const detailSlug = process.env.DETAIL_SLUG || 'steakhouse-financial';
+// The detail capture shows the row with the best net per hour under the default assumptions (a FARM call).
+const detailSlug = process.env.DETAIL_SLUG || (await page.evaluate(() => {
+  const R = window.Radar.build(window.SNAPSHOT);
+  return R.rows.map((r) => [r, window.Radar.verdictFor(r, window.Radar.ASSUME)]).sort((a, b) => b[1].perHour - a[1].perHour)[0][0].slug;
+}));
 SHOTS[1][1] = '#/p/' + encodeURIComponent(detailSlug);
 
 mkdirSync(shotDir, { recursive: true });
 for (const f of readdirSync(shotDir)) if (/^\d-.*\.(png|jpe?g)$/.test(f)) rmSync(join(shotDir, f));
 for (const [name, hash] of SHOTS) {
+  await page.setViewportSize({ width: WIDTH, height: HEIGHT });
   await page.goto(page0 + hash);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(250);
+  // A view shorter than HEIGHT is captured at its own height, never under the gate's 800-pixel short side.
+  const h = Math.max(800, Math.min(HEIGHT, await page.evaluate(() => Math.ceil(document.querySelector('.foot').getBoundingClientRect().bottom + 12))));
+  if (h !== HEIGHT) await page.setViewportSize({ width: WIDTH, height: h });
   let buf = await page.screenshot({ type: 'png' });
   let file = `${name}.png`;
   for (let q = 92; buf.length > MAX && q >= 50; q -= 4) {

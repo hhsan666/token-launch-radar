@@ -4,69 +4,74 @@
 [![rank](https://make.fun/badge/token-radar-01/hhsan666/token-launch-radar/rank.svg)](https://make.fun/bounty/token-radar-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 [![reward](https://make.fun/badge/token-radar-01/hhsan666/token-launch-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 
-**Launch Radar** ranks DeFi protocols whose DefiLlama record carries no token by what a token would be worth if the protocol's record stayed as it is, shows the held-out evidence for every term of that value, accounts for all 758 protocols in the snapshot, and gives each ranked protocol a farm plan with the cost and time of every step and a FARM / MARGINAL / SKIP verdict under assumptions the reader sets. It reads only the sealed snapshot (`/input/snapshot.json`, DefiLlama `/protocols`, fetched 2026-11-14), runs with Node 22's standard library and no network, and writes a ranked `board.json`, a static offline dashboard and the judge's `dossier.json`.
+**Launch Radar** ranks the DeFi protocols whose DefiLlama record carries no token by an implied value, `launchValue() × tokenOdds()`, in which every term was kept only because it lowered the error on unseen data in two held-out tests. It accounts for all 758 protocols in the sealed snapshot, prints how honest its value range is, and gives each ranked protocol a timed farm plan and a FARM / MARGINAL / SKIP verdict net of costs under assumptions the reader sets. It reads only `/input/snapshot.json` (DefiLlama `/protocols`, fetched 2026-11-14), runs with Node 22's standard library and no network, and writes `board.json`, a static offline dashboard and the judge's `dossier.json`.
 
-![The board](screenshots/1-board.png)
+![The board](screenshots/1-board.jpg)
 
 ## One engine, two runs
 
-`dashboard/engine.js` holds the model, its held-out tests, the accounting and the farm plans. `main.ts` runs it to write `board.json`; the page runs the same file on the same snapshot (written beside it as `data.js`). `main.ts` reads `board.json` back, digests its rows (FNV-1a over rank, slug and value) and writes the digest into `data.js`; the page recomputes the digest from its own run and shows whether its table is that board.
+`dashboard/engine.js` (the model, its tests, the accounting) and `dashboard/plans.js` (the farm plans) run twice on the same snapshot: in `main.ts`, which writes `board.json`, and in the page, which gets the snapshot as `data.js`. `main.ts` reads `board.json` back and writes its row count, digest (FNV-1a over rank, slug and value) and total into `data.js`; the page recomputes all three from its own run and shows whether its table is that board.
+
+## The model and its tests
+
+```
+implied value = launchValue() × tokenOdds()
+```
+
+Candidate terms are tried in a fixed order: TVL, 7-day TVL growth against the market median, days tracked with no token, sector, category (both as shrunk group effects), chain count, and a placebo (another protocol's growth, which must not help). A term is kept only if it lowers the error in **both** tests: leave-one-out (10-fold for the odds) and walk-forward, where protocols listed earlier predict those listed later.
+
+**launchValue()**: log market cap on the kept terms, over the 128 tokens that trade with a positive market cap. Typical miss on unseen tokens:
+
+| Term, added in order | Left out | Walk-forward | |
+| --- | --- | --- | --- |
+| flat multiple: median cap ÷ TVL | ×5.07 | ×4.86 | baseline |
+| + TVL, log (slope 0.522 ± 0.086) | ×3.40 | ×2.99 | kept |
+| + 7-day TVL growth vs market | ×3.79 | ×3.32 | not kept |
+| + days tracked with no token | ×3.48 | ×3.63 | not kept |
+| + sector effect | ×3.13 | ×3.94 | not kept |
+| + category effect | ×3.47 | ×2.98 | not kept |
+| + chain count | ×3.80 | ×3.64 | not kept |
+| + placebo | ×3.67 | ×3.17 | not kept |
+
+**tokenOdds()**: logistic regression of "records a token" over the 442 protocols the house rules leave stand-alone (244 record one). Brier score (share called right):
+
+| Term, added in order | 10-fold | Walk-forward | |
+| --- | --- | --- | --- |
+| base rate | 0.2476 (55%) | 0.3364 (33%) | baseline |
+| + TVL, log | 0.2440 (52%) | 0.3318 (33%) | kept |
+| + 7-day TVL growth vs market | 0.2301 (62%) | 0.2932 (39%) | kept |
+| + days tracked with no token | 0.2005 (71%) | 0.2447 (68%) | kept |
+| + sector effect | 0.1980 (70%) | 0.2405 (68%) | kept |
+| + category effect | 0.1940 (72%) | 0.2356 (68%) | kept |
+| + chain count | 0.1944 (71%) | 0.2359 (68%) | not kept |
+| + placebo | 0.1943 (70%) | 0.2350 (68%) | not kept |
+
+So TVL prices a launch, and TVL, 7-day growth and days with no token, with sector and category, tell how often such a protocol records a token. The odds are the peers' record, not a forecast.
+
+**rangeHonesty()**: the printed band is the spread of the left-out misses, P25–P75 (×0.31 to ×4.20) and P10–P90 (×0.06 to ×8.63). Share of real caps inside it: left out 49% and 80% (stated 50% and 80%), walk-forward 55% and 74%; within ×3 of the model, 42% and 50%.
+
+**bootstrapRanks()**: 100 refits of both models on resampled rows give each coefficient's standard error and each row's 90% rank range, shown beside its rank.
 
 ## What it finds (all 758 protocols)
 
-| Bucket | Rule (all from the snapshot) | Count |
-| --- | --- | --- |
-| Token recorded | `gecko_id` or `symbol` set | 416 |
-| Set aside | liquid staking or restaking (43), bridge (43), exchange by category or name (42), wrapped or staked by name (5), later version by name (11), shares its name with a trading token (6) | 150 |
-| Ranked: watchlist | the house's 40 slugs | 40 |
-| Ranked: parent-listed | TVL ≥ $50M, no token, passes every name and category rule, yet off the watchlist (DefiLlama files it under a parent) | 19 |
-| Ranked: early | below the floor, same rules, no same-name trading token | 133 |
-
-## The value model and its tests
-
-```
-implied = 10^(a + b·log10 TVL + sector) × momentum × runway
-```
-
-- **Size curve**: least squares of log market cap on log TVL over the 128 tokens that trade with a positive market cap (a = 3.025, b = 0.522).
-- **Sector**: the peers' mean residual in the sector, shrunk by n/(n+k); k = 8 is picked from 0–32 by leave-one-out error.
-- **Momentum**: 7-day TVL change minus the snapshot's median (−8.2%), capped at ±30 points, elasticity 0.5 (×0.84 to ×1.14 on this board).
-- **Runway**: days tracked with no token, 0.7 for a new listing rising on a log curve to 1.0 at two years.
-
-Each term is kept only if it lowers the leave-one-out error (each traded token's market cap predicted by a fit that never saw it):
-
-| Value model | Median miss | Mean abs log10 error | Rank corr | |
-| --- | --- | --- | --- | --- |
-| Flat multiple (median mcap ÷ TVL) | ×5.07 | 0.785 | 0.42 | base |
-| + size curve | ×3.40 | 0.693 | 0.40 | kept |
-| + sector effect, k = 8 | ×3.26 | 0.669 | 0.44 | kept |
-| + category inside the sector | ×3.55 | 0.678 | 0.42 | dropped |
-
-The value band is the spread of those held-out misses: P25–P75 (×0.32 to ×3.31) and P10–P90 (×0.10 to ×8.60). Tested nested, each held-out token against a band built without it, 50% fall inside P25–P75 and 80% inside P10–P90. Momentum and runway cannot be tested on tokens that already trade; they are stated, bounded adjustments.
-
-## Token odds
-
-A ridge-penalised logistic regression of "records a token" on all 758 protocols, its terms picked by forward selection on 10-fold cross-validated Brier score (a term must lower it by at least 0.0005):
-
-| Token odds | Brier | Change | |
-| --- | --- | --- | --- |
-| Base rate | 0.2484 | | base |
-| + age (days tracked) | 0.2199 | −0.0286 | kept |
-| + sector | 0.2092 | −0.0107 | kept |
-| + chain count | 0.2092 | −0.0000 | dropped |
-| + log TVL | 0.2095 | +0.0003 | dropped |
-
-16% better than the base rate. For a pre-token protocol the odds read as: how often protocols with its age and sector carry a token.
+| Group | Count |
+| --- | --- |
+| Token trades with a usable market cap (the priced peers) | 128 |
+| Token recorded, no usable market cap | 288 |
+| Set aside: liquid staking 43, bridge 43, exchange 42, wrapped or staked by name 5, later version 11, shares a name with a trading token 6 | 150 |
+| Ranked: the house watchlist | 40 |
+| Ranked: at or above the $50M floor, passing every name and category rule, off the watchlist (filed under a parent) | 19 |
+| Ranked: below the floor, same rules, no same-name trading token | 133 |
 
 ## Farm plans and the verdict
 
-Every plan has 8 to 10 steps; each step says what to do, what it costs, how long it takes, and carries its minutes, transactions and weekly minutes, which the page adds up. Steps come from the protocol's own facts (chains, TVL and the share of the pool a deposit is, its 7-day change against the market, how long it has been tracked, its sector) and general on-chain practice; no URL, date or figure the snapshot does not carry is made up.
+Every plan has 8 to 10 steps, each with when (Day 0, Day 1, Weekly, Exit rule, If a token), what to do, what it costs, how long it takes, and its minutes, transactions and weekly minutes. Steps come from the protocol's own facts (chains, TVL and the share of the pool a deposit is, its 7-day change, how long it has been tracked, its sector); the exit line is TVL falling by the snapshot's 5th-percentile week (−17.0%). No URL, date or figure the snapshot does not carry is made up.
 
-The verdict is arithmetic on each row: expected = token odds × share to depositors × implied value × deposit ÷ TVL; net = expected − transactions × fee; per hour = net ÷ (setup minutes + weekly minutes × weeks). FARM when per hour clears the reader's bar, MARGINAL when net is positive, SKIP otherwise. The deposit ($5,000), weeks (12), share (5%), fee ($1 a transaction) and bar ($20/h) are the reader's assumptions, set with sliders and kept in the link; they are not from the snapshot and the verdict is not advice. CSV and JSON export what the table shows.
+`verdictFor()`: drop = implied × drop share × deposit ÷ (TVL + deposit); net = drop − transactions × fee − T-bill on the deposit; FARM when net per hour of the plan's work beats the reader's time, MARGINAL when net is positive, SKIP otherwise. The defaults ($10,000, 12 weeks, 5% drop share, $1 a transaction, 4% T-bill, $20/h) are the reader's to change with sliders and are kept in the link; under them 8 rows are FARM, 29 MARGINAL and 155 SKIP. The detail view shows the arithmetic, the drop share that breaks even and a grid of net by drop share and deposit. CSV and JSON export what the table shows.
 
 ## The dashboard
 
-Plain HTML, CSS and JavaScript, no framework, no external file, no network. The board opens with six summary cards, the evidence tables, the accounting bar with checks recomputed in the page (table = board.json, accounting adds up, watchlist 40/40, ranks and order, no ranked row with a token, steps per row), the assumptions and the table (sortable; filters for segment, sector, chain and verdict; search). A row opens its detail: the value built step by step, the verdict's arithmetic, the nearest traded peers and the farm plan with its totals. Traded peers and Set aside list the protocols kept off the board.
+Plain HTML, CSS and JavaScript, no framework, no external file, no network. The board opens with six summary cards, the accounting bar with its checks, the held-out evidence, the assumptions and the sortable, filterable table (verdict tabs, tier, sector, chain, search). A row opens its detail: how the figure is made term by term, the verdict and its sensitivity, where it sits on the launch curve, its nearest priced peers and its plan. Traded peers and Set aside list the protocols kept off the board.
 
 ## Run it
 

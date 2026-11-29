@@ -45,18 +45,21 @@ interface Row {
   category: string | null;
   tvl: number;
   change7d: number | null;
+  launch: number;
+  odds: number;
   implied: number;
   low: number;
   high: number;
-  perTvl: number;
-  odds: number;
-  plan: { do: string; cost: string; time: string; min: number; tx: number; weekly: number }[];
+  range: [number, number];
+  plan: { when: string; do: string; cost: string; time: string; min: number; tx: number; weekly: number }[];
   totals: { min: number; tx: number; weekly: number };
 }
 interface Radar {
   rows: Row[];
   excluded: unknown[];
-  fit: { b: number; res: number[] };
+  peers: unknown[];
+  vt: { terms: string[] };
+  ot: { terms: string[] };
   account: { sum: number; total: number; ok: boolean };
   digest: string;
 }
@@ -80,7 +83,7 @@ const snap = JSON.parse(snapText) as Snapshot;
 if (!Array.isArray(snap.protocols) || !Array.isArray(snap.watchlist)) fail('snapshot has no protocols or watchlist array');
 
 const radar = engine.build(snap) as Radar;
-if (radar.digest !== engine.digest(radar.rows)) fail('board digest is not stable');
+if (radar.digest !== engine.boardDigest(radar.rows)) fail('board digest is not stable');
 const board = radar.rows.map((r) => ({
   rank: r.rank,
   slug: r.slug,
@@ -92,10 +95,11 @@ const board = radar.rows.map((r) => ({
   category: r.category,
   tvl_usd: r.tvl,
   change_7d: r.change7d,
-  implied_low_usd: r.low,
-  implied_high_usd: r.high,
-  value_per_tvl_dollar: Number(r.perTvl.toFixed(4)),
+  launch_value_usd: Math.round(r.launch),
   token_odds: Number(r.odds.toFixed(4)),
+  implied_p25_usd: r.low,
+  implied_p75_usd: r.high,
+  rank_range_90: r.range,
   farm_setup_minutes: r.totals.min,
   farm_setup_transactions: r.totals.tx,
   farm_weekly_minutes: r.totals.weekly,
@@ -128,7 +132,7 @@ writeFileSync(join(out, 'board.json'), `${JSON.stringify({ model: engine.MODEL.v
 // data.js: the sealed snapshot, unchanged, plus board.json's row count and digest, which the page
 // recomputes from its own run of engine.js to show that its table is this board.
 const written = (JSON.parse(readFileSync(join(out, 'board.json'), 'utf8')) as { rows: { rank: number; slug: string; implied_value_usd: number }[] }).rows;
-const check = { rows: written.length, digest: engine.digest(written.map((r) => ({ rank: r.rank, slug: r.slug, implied: r.implied_value_usd }))) as string };
+const check = { rows: written.length, digest: engine.boardDigest(written.map((r) => ({ rank: r.rank, slug: r.slug, implied: r.implied_value_usd }))) as string, total: written.reduce((t, r) => t + r.implied_value_usd, 0) };
 if (check.digest !== radar.digest) fail('board.json read back does not match the engine run');
 writeFileSync(join(out, 'data.js'), `// The sealed snapshot the page runs engine.js on (${snap.as_of}), unchanged, and board.json's check.\nwindow.SNAPSHOT = ${snapText.trim()};\nwindow.BOARD_CHECK = ${JSON.stringify(check)};\n`);
 
@@ -161,6 +165,6 @@ writeFileSync(
 const counts: Record<string, number> = {};
 for (const r of radar.rows) counts[r.segment] = (counts[r.segment] ?? 0) + 1;
 process.stdout.write(
-  `launch radar: ${snap.protocols.length} protocols, ${radar.fit.res.length} trading peers (size slope ${radar.fit.b.toFixed(3)}), ${radar.rows.length} ranked (` +
+  `launch radar: ${snap.protocols.length} protocols, ${radar.peers.length} priced peers, value terms ${radar.vt.terms.join('+')}, odds terms ${radar.ot.terms.join('+')}, ${radar.rows.length} ranked (` +
     `${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(', ')}), ${radar.excluded.length} set aside\n`,
 );
