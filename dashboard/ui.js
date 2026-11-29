@@ -114,7 +114,7 @@
     const shown = q.get('all') ? rows : rows.slice(0, 50), open = q.get('assume') === '1';
     const vtab = (v, l) => `<button class="tab${(q.get('verdict') || '') === v ? ' on' : ''}" data-v="${v}">${l} <b>${v ? base.filter((r) => v.split(',').includes(r.v.call)).length : base.length}</b></button>`;
     app.innerHTML = `${accounting()}${evidence()}
-      <section class="panel"><div class="bar"><div class="tabs2">${vtab('', 'All')}${vtab('FARM', 'Farm')}${vtab('FARM,MARGINAL', 'Farm or marginal')}${vtab('SKIP', 'Skip')}</div>
+      <section class="panel"><div class="bar"><div class="tabs2">${vtab('', 'All')}${vtab('FARM', 'Farm')}${vtab('MARGINAL', 'Marginal')}${vtab('SKIP', 'Skip')}</div>
         ${opt('seg', q, Object.entries(SEG), 'All tiers')}${opt('sec', q, SECTORS.map((s) => [s, s]), 'All sectors')}${opt('chain', q, CHAINS.map(([c, n]) => [c, `${c} (${n})`]), 'All chains')}
         <input type="search" data-q="q" placeholder="Search" value="${esc(q.get('q') || '')}"><span class="sp"></span><span class="mut"><b class="t2">${rows.length}</b> of ${ROWS.length} · ${usd(rows.reduce((t, r) => t + r.implied, 0))} implied</span><button data-x="csv">CSV</button><button data-x="json">JSON</button></div>
         <div class="assume${open ? ' open' : ''}"><button data-t>${open ? '▾' : '▸'} Your assumptions</button>${KNOBS.map(([k, l, lo, hi, st, f]) => (open ? `<label>${l} <output>${f(a[k])}</output><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${a[k]}"></label>` : `<span>${l} <b>${f(a[k])}</b></span>`)).join('')}
