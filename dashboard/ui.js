@@ -99,6 +99,7 @@ function render() {
   scrollTo(0, 0);
 }
 addEventListener('hashchange', render);
+app.onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('[tabindex]')) e.target.click(); }; // returns nothing, so typing is never cancelled
 
 // ── the board: accounting, evidence, controls, table
 function accounting() {
@@ -119,7 +120,7 @@ function evidence() {
     <p class="note">Reading it: k is the shrink: a group of n rows moves n/(n+k) of its gap. On unseen tokens only TVL prices a launch. 7-day growth and days with no token fail there but tell who records a token (${pc(old.tok / old.n)} of peers tracked 3+ years, ${pc(young.tok / young.n)} under one), so they enter through the odds; the placebo (another protocol's growth) fails both, as it should. Across 10 folds the odds average ${cal(0)} and ${cal(1)} record a token. Left out and 10-fold, the kept terms win ${p1(VT.wins[0])} and ${p1(OT.wins[0])} of ${N} resampled test sets. ${E.MODEL.refits} bootstrap refits put ± ${BOOT.slopeSe.toFixed(3)} on the size slope and give each row its rank range.</p></section>`;
 }
 
-const COLS = [['rank', '# · range', (r) => r.rank], ['name', 'Protocol', (r) => r.name.toLowerCase()], ['tvl', 'TVL', (r) => r.tvl], ['change7d', '7d', (r) => (r.change7d === null ? -999 : r.change7d)], ['runwayDays', 'No token for', (r) => (r.runwayDays === null ? -1 : r.runwayDays)], ['odds', 'Token odds', (r) => r.odds], ['launch', 'If it launches', (r) => r.launch], ['implied', 'Implied value · P25–P75', (r) => r.implied], ['net', 'Verdict · net of costs', (r) => r.v.net], ['perHour', 'Net / hour', (r) => r.v.perHour]];
+const COLS = [['rank', '# · range', (r) => r.rank, '90% rank range across bootstrap refits under it'], ['name', 'Protocol', (r) => r.name.toLowerCase()], ['tvl', 'TVL', (r) => r.tvl], ['change7d', '7d', (r) => (r.change7d === null ? -999 : r.change7d)], ['runwayDays', 'No token for', (r) => (r.runwayDays === null ? -1 : r.runwayDays), 'Days since DefiLlama listed it, no token recorded'], ['odds', 'Token odds', (r) => r.odds, 'How often stand-alone peers like it record a token'], ['launch', 'If it launches', (r) => r.launch, 'Market cap its TVL implies if a token launches'], ['implied', 'Implied value · P25–P75', (r) => r.implied, 'If it launches × token odds; bar = P25–P75'], ['net', 'Verdict · net of costs', (r) => r.v.net, 'Modelled drop − fees, your assumptions'], ['perHour', 'Net / hour', (r) => r.v.perHour, 'Net ÷ hands-on hours']];
 const LO = Math.log10(Math.min(...ROWS.map((r) => r.low))), HI = Math.log10(Math.max(...ROWS.map((r) => r.high)));
 const pos = (x) => (((Math.log10(x) - LO) / (HI - LO)) * 100).toFixed(1);
 const SECTORS = [...new Set(ROWS.map((r) => r.sector))].sort();
@@ -144,7 +145,7 @@ function board(q) {
       <div class="assume${open ? ' open' : ''}"><button data-t>${open ? '▾' : '▸'} Your assumptions</button>${KNOBS.map(([k, l, lo, hi, st, f]) => (open ? `<label>${l} <output>${f(a[k])}</output><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${a[k]}"></label>` : `<span>${l} <b>${f(a[k])}</b></span>`)).join('')}
         <em>verdictFor(): drop = implied × share × deposit ÷ (TVL + deposit); net = drop − fees; FARM when net beats a T-bill on the deposit and pays your time. Your assumptions, not the snapshot's; not advice.</em></div>
       <p class="first">Farm first, under these assumptions: ${ROWS.filter((r) => r.v.call === 'FARM').sort((x, y) => y.v.perHour - x.v.perHour).slice(0, 4).map((r) => `<a href="#/p/${encodeURIComponent(r.slug)}">${esc(r.name)}</a> ${money(r.v.perHour, 2)}/h`).join(' · ') || 'nothing clears your bar; lower it or raise the deposit'}</p>
-      <table class="grid"><thead><tr>${COLS.map(([k, l]) => `<th data-k="${k}" class="${['tvl', 'change7d', 'runwayDays', 'launch', 'perHour'].includes(k) ? 'r ' : ''}${k === key ? 'sorted' + (asc ? ' asc' : '') : ''}">${l}</th>`).join('')}</tr></thead>
+      <table class="grid"><thead><tr>${COLS.map(([k, l, , t]) => `<th data-k="${k}" tabindex="0" title="${t || ''}" class="${['tvl', 'change7d', 'runwayDays', 'launch', 'perHour'].includes(k) ? 'r ' : ''}${k === key ? 'sorted' + (asc ? ' asc' : '') : ''}">${l}</th>`).join('')}</tr></thead>
       <tbody>${shown.map(rowHtml).join('') || '<tr><td colspan="10" class="empty">No protocol matches.</td></tr>'}</tbody></table>${rows.length > shown.length ? `<button class="more" data-all>Show all ${rows.length}</button>` : ''}</section>`;
   const set = (k, v) => { const n = new URLSearchParams(q); n.delete('all'); v === '' ? n.delete(k) : n.set(k, v); go('board', n); };
   app.oninput = ({ target: t }) => t.dataset.k && (t.previousElementSibling.textContent = KNOBS.find((x) => x[0] === t.dataset.k)[5](+t.value));
@@ -161,7 +162,7 @@ function board(q) {
 
 function rowHtml(r) {
   const v = r.v;
-  return `<tr data-s="${esc(r.slug)}"><td class="rank"><b>${r.rank}</b><small>${r.range[0]}–${r.range[1]}</small></td>
+  return `<tr data-s="${esc(r.slug)}" tabindex="0"><td class="rank"><b>${r.rank}</b><small>${r.range[0]}–${r.range[1]}</small></td>
     <td class="pname"><b>${esc(r.name)}</b><small>${seg(r.segment)} ${esc(r.category || 'No category')} · ${esc(r.chains[0] || '')}${r.chains.length > 1 ? ' +' + (r.chains.length - 1) : ''}</small></td>
     ${td(usd(r.tvl))}<td class="r num ${cls(r.change7d)}">${sgn(r.change7d, 1, '%')}</td>${td(ago(r.runwayDays))}
     <td><div class="odds"><i style="width:${(r.odds * 100).toFixed(0)}%"></i></div><small class="num">${pc(r.odds)}</small></td>
@@ -177,7 +178,7 @@ function detail(r, q) {
   let acc = 0;
   const steps = parts.map(([t, s]) => { acc += s; return `<tr><td>${t === 'base' ? 'base rate (intercept)' : '+ ' + esc(E.TERM[t])}</td><td class="r num ${cls(s)}">${sgn(s, 2)}</td>${td(pc(E.logistic(acc)))}</tr>`; }).join('');
   const deps = [a.deposit / 10, a.deposit / 3, a.deposit, a.deposit * 3].map(Math.round);
-  const grid = [a.share / 2, a.share, a.share * 2].map((s) => `<tr><td class="num">${s}%</td>${deps.map((d) => { const x = E.verdictFor(r, { ...a, share: s, deposit: d }); return `<td class="r num ${x.call} pick" data-d="${d}" data-s="${s}">${money(x.net)}</td>`; }).join('')}</tr>`).join('');
+  const grid = [a.share / 2, a.share, a.share * 2].map((s) => `<tr><td class="num">${s}%</td>${deps.map((d) => { const x = E.verdictFor(r, { ...a, share: s, deposit: d }); return `<td class="r num ${x.call} pick" tabindex="0" data-d="${d}" data-s="${s}">${money(x.net)}</td>`; }).join('')}</tr>`).join('');
   const why = v.call === 'SKIP' ? 'fees exceed the drop.' : v.call === 'FARM' ? `net beats a ${a.tbill}% T-bill (${money(v.carry, 2)}) and $${a.bar}/h.` : `covers fees but ${v.net <= v.carry ? `trails a ${a.tbill}% T-bill (${money(v.carry, 2)})` : `pays under $${a.bar}/h`}.`;
   const near = PEERS.filter((p) => p.sector === r.sector).map((p) => [p, Math.abs(Math.log10(p.tvl / r.tvl))]).sort((x, y) => x[1] - y[1]).slice(0, 5).map((x) => x[0]);
   const back = q.toString() ? '?' + q : '', nb = (d, n = ROWS[r.rank - 1 + d]) => (n ? `<a href="#/p/${encodeURIComponent(n.slug)}${back}">${d < 0 ? '‹ #' + n.rank : '#' + n.rank + ' ›'}</a>` : '');
