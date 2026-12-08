@@ -221,7 +221,9 @@
 
 - 文言の訂正（13:38 JST）: 検証パネルの注記「the placebo … fails both」は、確率モデルではプラセボが walk-forward で基準をわずかに下回る（0.2350 < 0.2356、10-fold で悪化して不採用）ため不正確に読める。「is kept by neither model」に直した。画像 1 を撮り直し（331,307 bytes）。ソース 64,890 bytes。
 
-### 次にやること（12/08 13:38 更新）
+- 提出前の確認の下準備（13:45 JST、提出数は使わない）: 現在の HEAD から dev/ を除いた試験用コミット 72bd92d（どのブランチにも付けない）で kit-1208 の check。transcripts を渡していないことによる transcripts_present 以外は pass または提出時の確認で、kit が古いという注記はなし。kit の bundle は実行記録（run record）にシステムプロンプトの所在を求める（全体を伏せた記録は不可）。提出 5 の bundle では system_prompt = in-session、instructions = collected で受理された。12/13 も bundle --dry-run と check --transcripts でこの判定を確かめてから提出する。judge コマンドは他の参加者の作品が表示される可能性があるため使わない。
+
+### 次にやること（12/08 13:45 更新）
 
 1. 改良の候補: 見た目の細部、文言の見直し。追加には同じだけ削る（自主上限 64,900 bytes）。
 2. 12/13: 最終版を提出 6 として出す（grader の模擬実行、check、bundle の大きさ確認のうえ）。名前の案: "Launch radar: all 758 protocols accounted, 192 ranked by launch value x token odds; held-out AUC 0.77, gains hold in 96-100% of 1,000 resampled tests; costed farm plans"。12/14 は予備（エージェントの枠は全体で残り 2）。
