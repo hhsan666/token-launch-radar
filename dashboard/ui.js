@@ -184,8 +184,8 @@ function detail(r, q) {
   const grid = [a.share / 2, a.share, a.share * 2].map((s) => `<tr><td class="num">${s}%</td>${deps.map((d) => { const x = E.verdictFor(r, { ...a, share: s, deposit: d }); return `<td class="r num ${x.call} pick" data-d="${d}" data-s="${s}">${money(x.net)}</td>`; }).join('')}</tr>`).join('');
   const why = v.call === 'SKIP' ? 'fees exceed the drop.' : v.call === 'FARM' ? `net beats a ${a.tbill}% T-bill (${money(v.carry, 2)}) and $${a.bar}/h.` : `covers fees but ${v.net <= v.carry ? `trails a ${a.tbill}% T-bill (${money(v.carry, 2)})` : `pays under $${a.bar}/h`}.`;
   const near = PEERS.filter((p) => p.sector === r.sector).map((p) => [p, Math.abs(Math.log10(p.tvl / r.tvl))]).sort((x, y) => x[1] - y[1]).slice(0, 5).map((x) => x[0]);
-  const back = q.toString() ? '?' + q : '';
-  app.innerHTML = `<div class="detail"><section class="panel"><div class="pad"><a href="#/board${back}">← Board</a><p class="kick">#${r.rank} of ${ROWS.length} by implied value · rank ${r.range[0]}–${r.range[1]} across ${E.MODEL.refits} bootstrap refits</p>
+  const back = q.toString() ? '?' + q : '', nb = (d, n = ROWS[r.rank - 1 + d]) => (n ? `<a href="#/p/${encodeURIComponent(n.slug)}${back}">${d < 0 ? '‹ #' + n.rank : '#' + n.rank + ' ›'}</a>` : '');
+  app.innerHTML = `<div class="detail"><section class="panel"><div class="pad"><a href="#/board${back}">← Board</a><span class="nb">${nb(-1)}${nb(1)}</span><p class="kick">#${r.rank} of ${ROWS.length} by implied value · rank ${r.range[0]}–${r.range[1]} across ${E.MODEL.refits} bootstrap refits</p>
       <h2 class="name">${esc(r.name)}</h2><p>${seg(r.segment)} ${call(v)} <span class="mut">${esc(r.category || 'No category')} · ${esc(r.sector)} · ${r.chains.map(esc).join(', ')}</span></p>
       ${facts([['TVL', usd(r.tvl)], ['7-day change', sgn(r.change7d, 1, '%'), cls(r.change7d)], ['Listed since', r.listedAt || 'unknown'], ['No token for', ago(r.runwayDays)]])}</div></section>
     <section class="panel"><div class="pad"><span class="kick">Implied value · a model estimate</span><b class="big">${money(r.implied)}</b>

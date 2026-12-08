@@ -130,6 +130,7 @@ td.SKIP{color:var(--bad)}
 .empty{padding:16px;text-align:center;color:var(--muted)}
 .detail{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .col{display:grid;gap:8px;align-content:start}
+.nb{float:right;display:flex;gap:12px}
 .kick{color:var(--warn);font-family:var(--mono);font-size:10.5px;margin-top:4px}
 .name{margin:2px 0 4px;font-size:20px}
 .big{display:block;font-size:26px;font-family:var(--mono);color:var(--warn);margin:2px 0 6px}
