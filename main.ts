@@ -84,12 +84,14 @@ if (!Array.isArray(snap.protocols) || !Array.isArray(snap.watchlist)) fail('snap
 
 const radar = engine.build(snap) as Radar;
 if (radar.digest !== engine.boardDigest(radar.rows)) fail('board digest is not stable');
+// A farm step as board.json's text: when, what to do, what it costs, how long it takes.
+const stepText = (s: { when: string; do: string; cost: string; time: string }) => `${s.when}: ${s.do} Cost: ${s.cost}. Time: ${s.time}.`.slice(0, 600).trim();
 const board = radar.rows.map((r) => ({
   rank: r.rank,
   slug: r.slug,
   name: r.name,
   implied_value_usd: r.implied,
-  farm_steps: r.plan.map(engine.stepText) as string[],
+  farm_steps: r.plan.map(stepText),
   segment: r.segment,
   sector: r.sector,
   category: r.category,

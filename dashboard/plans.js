@@ -61,9 +61,8 @@ function farmPlan(p, sector, runwayDays, market, worst) {
     plan.splice(3, 0, step('Day 0', `Its DefiLlama record is ${runwayDays} days old: young TVL can leave as fast as it came. Start smaller and add only after a few weeks of stable TVL.`, 'free', 'revisit in 2 to 4 weeks'));
   return plan;
 }
-const stepText = (s) => `${s.when}: ${s.do} Cost: ${s.cost}. Time: ${s.time}.`.slice(0, 600).trim();
 
-const api = { farmPlan, totals, stepText, usd };
+const api = { farmPlan, totals, usd };
 if (typeof module === 'object' && module.exports) module.exports = api;
 else root.RadarPlans = api;
 })(typeof globalThis === 'object' ? globalThis : this);

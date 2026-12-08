@@ -285,7 +285,7 @@ function build(snap) {
   return out;
 }
 
-const api = { MODEL, ASSUME, TERM, build, verdictFor, boardDigest, usd: PLANS.usd, stepText: PLANS.stepText };
+const api = { MODEL, ASSUME, TERM, build, verdictFor, boardDigest, usd: PLANS.usd };
 if (typeof module === 'object' && module.exports) module.exports = api;
 else root.Radar = api;
 })(typeof globalThis === 'object' ? globalThis : this);
