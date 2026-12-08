@@ -156,11 +156,11 @@ function rangeHonesty(vt) {
 // ══ tokenOdds() = fitOdds(stand-alone rows): logistic regression of "records a token"
 function fitOdds(rows, terms, k, F) {
   // Sector and category enter as the log-odds of their shrunk token share, fitted on these rows only.
-  const Y = rows.map((p) => (hasToken(p) ? 1 : 0)), rate = mean(Y), lg = (x) => Math.log(x / (1 - x)), clip = (x) => Math.min(0.97, Math.max(0.03, x));
+  const Y = rows.map((p) => (hasToken(p) ? 1 : 0)), rate = mean(Y), logit = (x) => Math.log(x / (1 - x)), clip = (x) => Math.min(0.97, Math.max(0.03, x));
   const g = terms.includes('sector') || terms.includes('category') ? groupStats(rows, Y, k) : null;
   const row = (p) => {
     const ss = g ? clip(rate + g.sector(p)) : rate, cs = g ? clip(ss + g.category(p)) : ss;
-    return [1, ...terms.flatMap((t) => (t === 'sector' ? [lg(ss) - lg(rate)] : t === 'category' ? [lg(cs) - lg(ss)] : F[t](p)))];
+    return [1, ...terms.flatMap((t) => (t === 'sector' ? [logit(ss) - logit(rate)] : t === 'category' ? [logit(cs) - logit(ss)] : F[t](p)))];
   };
   const X = rows.map(row), n = X[0].length;
   let w = new Array(n).fill(0);
