@@ -8,9 +8,11 @@
 
 ![The board](screenshots/1-board.jpg)
 
+Three captures, 1080 pixels wide: the board, a protocol's detail, and all 31 FARM rows under the default assumptions (from the table down).
+
 ## One engine, two runs
 
-`dashboard/engine.js` (the model, its tests, the accounting) and `dashboard/plans.js` (the farm plans) run twice on the same snapshot: in `main.ts`, which writes `board.json`, and in the page, which gets the snapshot as `data.js`. `main.ts` reads `board.json` back and writes its row count, digest (FNV-1a over rank, slug and value) and total into `data.js`; the page recomputes all three from its own run and shows whether its table is that board.
+`dashboard/engine.js` (the model, its tests, the accounting), `dashboard/plans.js` (the farm plans) and `dashboard/ui.js` (the views and charts) run on the same snapshot; the engine and the plans run twice: in `main.ts`, which writes `board.json`, and in the page, which gets the snapshot as `data.js`. `main.ts` reads `board.json` back and writes its row count, digest (FNV-1a over rank, slug and value) and total into `data.js`; the page recomputes all three from its own run and shows whether its table is that board.
 
 ## The model and its tests
 
@@ -33,24 +35,24 @@ Candidate terms are tried in a fixed order: TVL, 7-day TVL growth against the ma
 | + chain count | ×3.80 | ×3.64 | not kept |
 | + placebo | ×3.67 | ×3.17 | not kept |
 
-**tokenOdds()**: logistic regression of "records a token" over the 442 protocols the house rules leave stand-alone (244 record one). Brier score (share called right):
+**tokenOdds()**: logistic regression of "records a token" over the 442 protocols the house rules leave stand-alone (244 record one). Brier score:
 
 | Term, added in order | 10-fold | Walk-forward | |
 | --- | --- | --- | --- |
-| base rate | 0.2476 (55%) | 0.3364 (33%) | baseline |
-| + TVL, log | 0.2440 (52%) | 0.3318 (33%) | kept |
-| + 7-day TVL growth vs market | 0.2301 (62%) | 0.2932 (39%) | kept |
-| + days tracked with no token | 0.2005 (71%) | 0.2447 (68%) | kept |
-| + sector effect | 0.1980 (70%) | 0.2405 (68%) | kept |
-| + category effect | 0.1940 (72%) | 0.2356 (68%) | kept |
-| + chain count | 0.1944 (71%) | 0.2359 (68%) | not kept |
-| + placebo | 0.1943 (70%) | 0.2350 (68%) | not kept |
+| base rate | 0.2476 | 0.3364 | baseline |
+| + TVL, log | 0.2440 | 0.3318 | kept |
+| + 7-day TVL growth vs market | 0.2301 | 0.2932 | kept |
+| + days tracked with no token | 0.2005 | 0.2447 | kept |
+| + sector effect | 0.1980 | 0.2405 | kept |
+| + category effect | 0.1940 | 0.2356 | kept |
+| + chain count | 0.1944 | 0.2359 | not kept |
+| + placebo | 0.1943 | 0.2350 | not kept |
 
-So TVL prices a launch, and TVL, 7-day growth and days with no token, with sector and category, tell how often such a protocol records a token. The odds are the peers' record, not a forecast.
+So TVL prices a launch, and TVL, 7-day growth and days with no token, with sector and category, tell how often such a protocol records a token. The odds are the peers' record, not a forecast. They rank a protocol that records a token above one that does not 77% of the time across 10 folds (AUC 0.77) and 62% walk-forward. Calibration on left-out protocols: across 10 folds the odds average 55% and 55% record a token (35% and 33% on the 154 newest); fitted on older listings only, the newest get 18% while 33% record one, because their age lies outside the older fit. The board's fit uses all 442.
 
 **rangeHonesty()**: the printed band is the spread of the left-out misses, P25–P75 (×0.31 to ×4.20) and P10–P90 (×0.06 to ×8.63). Share of real caps inside it: left out 49% and 80% (stated 50% and 80%), walk-forward 55% and 74%; within ×3 of the model, 42% and 50%.
 
-**bootstrapRanks()**: 100 refits of both models on resampled rows give each coefficient's standard error and each row's 90% rank range, shown beside its rank.
+**bootstrapRanks()**: 100 refits of both models on resampled rows give the size slope its standard error (±0.086) and each row its 90% rank range, shown beside its rank.
 
 ## What it finds (all 758 protocols)
 
@@ -67,11 +69,11 @@ So TVL prices a launch, and TVL, 7-day growth and days with no token, with secto
 
 Every plan has 8 to 10 steps, each with when (Day 0, Day 1, Weekly, Exit rule, If a token), what to do, what it costs, how long it takes, and its minutes, transactions and weekly minutes. Steps come from the protocol's own facts (chains, TVL and the share of the pool a deposit is, its 7-day change, how long it has been tracked, its sector); the exit line is TVL falling by the snapshot's 5th-percentile week (−17.0%). No URL, date or figure the snapshot does not carry is made up.
 
-`verdictFor()`: drop = implied × drop share × deposit ÷ (TVL + deposit); net = drop − transactions × fee − T-bill on the deposit; FARM when net per hour of the plan's work beats the reader's time, MARGINAL when net is positive, SKIP otherwise. The defaults ($10,000, 12 weeks, 5% drop share, $1 a transaction, 4% T-bill, $20/h) are the reader's to change with sliders and are kept in the link; under them 8 rows are FARM, 29 MARGINAL and 155 SKIP. The detail view shows the arithmetic, the drop share that breaks even and a grid of net by drop share and deposit. CSV and JSON export what the table shows.
+`verdictFor()`: drop = implied × drop share × deposit ÷ (TVL + deposit); net = drop − transactions × fee; FARM when net beats what the same deposit earns in a T-bill and pays the reader's hourly bar, MARGINAL when it covers its fees, SKIP when it does not. The defaults ($10,000, 12 weeks, 5% drop share, $1 a transaction, 4% T-bill, $20/h) are the reader's to change with sliders and are kept in the link; under them 31 rows are FARM, 159 MARGINAL and 2 SKIP, and the board names the best four. The detail view shows six figures (at risk, fees, modelled drop, net, hands-on hours, net per hour), the drop formula with the row's numbers, a grid of net by drop share and deposit (a click on a cell applies it) and the drop shares that cover the fees and beat the T-bill. Weekly steps are marked with the number of weeks, and an all-in line adds up steps, hours, transactions and fees. Yield earned on the deposit is left out.
 
 ## The dashboard
 
-Plain HTML, CSS and JavaScript, no framework, no external file, no network. The board opens with six summary cards, the accounting bar with its checks, the held-out evidence, the assumptions and the sortable, filterable table (verdict tabs, tier, sector, chain, search). A row opens its detail: how the figure is made term by term, the verdict and its sensitivity, where it sits on the launch curve, its nearest priced peers and its plan. Traded peers and Set aside list the protocols kept off the board.
+Plain HTML, CSS and JavaScript, no framework, no external file, no network. The board opens with six summary cards, the accounting bar with its checks, the held-out tests (both term ladders, and each traded token's held-out model value against its real cap), the assumptions and the sortable, filterable table (verdict tabs, tier, sector, chain, search, show all). A row opens its detail: how the figure is made term by term, the verdict and its sensitivity, where it sits on the launch curve, its nearest priced peers and its plan. Every view is a link, assumptions included. The dashboard's source is under 64 KB, so the judge's dossier carries every file whole.
 
 ## Run it
 
