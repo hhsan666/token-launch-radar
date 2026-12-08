@@ -77,12 +77,12 @@ document.getElementById('meta').textContent = `${SNAP.source} · model ${E.MODEL
 function kpis(a) {
   const flat = VT.steps[0], v = VT.final, o = OT.final, base = OT.steps[0], farm = ROWS.filter((r) => E.verdictFor(r, a).call === 'FARM').length;
   return [
+    ['Watchlist ranked', `${count((r) => r.segment === 'watchlist')} / ${SNAP.watchlist.length}`, `+ ${count((r) => r.segment === 'parent-listed')} parent-listed, ${count((r) => r.segment === 'early')} early`],
     ['Held-out miss, walk-forward', '×' + v.walkX.toFixed(2), `vs ×${flat.walkX.toFixed(2)} flat; wins ${p1(VT.wins[1])} of ${N} resamples`],
     ['Is the printed range honest?', `${pc(BAND.walk.p50)} · ${pc(BAND.walk.p80)}`, `newer caps in P25–75 · P10–90; aim 50 · 80, left out ${Math.round(BAND.loo.p50 * 100)} · ${pc(BAND.loo.p80)}`],
     ['Token odds, Brier', o.walk.toFixed(3), `walk-forward vs ${base.walk.toFixed(3)} base; wins ${p1(OT.wins[1])} of ${N} resamples`],
     ['Token odds, AUC', `${OT.auc.cv.toFixed(2)} · ${OT.auc.walk.toFixed(2)}`, `10-fold · walk-forward; 0.50 is a coin flip; ${OT.terms.length}/${OT.steps.length - 1} terms kept`],
     ['Worth farming, your scenario', `${farm} of ${ROWS.length}`, `beats a ${a.tbill}% T-bill after fees, at $${a.bar}/h or better`],
-    ['Watchlist ranked', `${count((r) => r.segment === 'watchlist')} / ${SNAP.watchlist.length}`, `+ ${count((r) => r.segment === 'parent-listed')} parent-listed, ${count((r) => r.segment === 'early')} early`],
   ].map(([k, v2, e]) => `<div class="kpi"><span>${k}</span><b>${v2}</b><em>${e}</em></div>`).join('');
 }
 
