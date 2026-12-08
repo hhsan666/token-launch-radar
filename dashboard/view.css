@@ -68,9 +68,9 @@ tr.sub td{color:var(--muted);font-size:10px;text-transform:uppercase}
 .bar input,.bar select{background:var(--bg);border:1px solid var(--line-2);border-radius:5px;padding:3px 5px;max-width:118px}
 .bar input{width:80px}
 .bar button,.assume button,.more{background:var(--bg);border:1px solid var(--line-2);border-radius:5px;padding:2px 8px;cursor:pointer;color:var(--text-2)}
-.tabs2{display:flex;border:1px solid var(--line-2);border-radius:6px;overflow:hidden}
-.tabs2 .tab{border:0;border-radius:0;background:var(--bg);padding:3px 8px}
-.tabs2 .tab.on{background:var(--soft);color:var(--text)}
+.tabs{display:flex;border:1px solid var(--line-2);border-radius:6px;overflow:hidden}
+.tabs .tab{border:0;border-radius:0;background:var(--bg);padding:3px 8px}
+.tabs .tab.on{background:var(--soft);color:var(--text)}
 .tab b{font-family:var(--mono);font-weight:500;color:var(--muted)}
 .sp{flex:1}
 .assume{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line);color:var(--muted);background:var(--surface-2)}
@@ -87,10 +87,10 @@ th.sorted{color:var(--text)}
 th.sorted::after{content:' ▾';color:var(--accent)}
 th.sorted.asc::after{content:' ▴'}
 .rank b{display:block;font-family:var(--mono)}
-.rank small,.pname small,.grid td>small{display:block}
-.mini td.r,.grid td.r{white-space:nowrap}
+.grid td>small{display:block}
+td.r{white-space:nowrap}
 svg.chart{width:100%;height:auto;display:block}
-.chart text{fill:var(--muted);font-size:10px;font-family:var(--sans)}
+.chart text{fill:var(--muted);font-size:10px}
 .chart .gl{stroke:var(--line)}
 .chart .fit{stroke:var(--text-2);stroke-width:1.5;stroke-dasharray:5 4;fill:none}
 .chart .bandp{fill:#3987e51f}

@@ -16,7 +16,7 @@ const money = (x, d = 0) => (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString(
 const sgn = (x, d = 1, u = '') => (x === null ? '–' : (x > 0 ? '+' : '') + x.toFixed(d) + u);
 const cls = (x) => (x === null ? 'mut' : x >= 0 ? 'up' : 'down');
 const pc = (x) => Math.round(x * 100) + '%';
-const ago = (d) => (d === null ? '?' : d >= 365 ? (d / 365).toFixed(1) + ' yr' : d + ' d');
+const ago = (d) => (d === null ? '–' : d >= 365 ? (d / 365).toFixed(1) + ' yr' : d + ' d');
 const SEG = { watchlist: 'Watchlist', 'parent-listed': 'Parent-listed', early: 'Early' };
 const seg = (s) => `<span class="seg ${s}">${SEG[s]}</span>`;
 const kept = (k) => (k === null ? '<span class="tag base">baseline</span>' : k ? '<span class="tag yes">kept</span>' : '<span class="tag no">not kept</span>');
@@ -24,7 +24,6 @@ const call = (v) => `<span class="call ${v.call}">${v.call}</span>`;
 const facts = (list, c = '') => `<div class="facts${c}">${list.map(([k, x, b = '']) => `<div><span>${k}</span><b class="${b}">${x}</b></div>`).join('')}</div>`;
 const td = (x) => `<td class="r num">${x}</td>`, th = (x) => `<th class="r">${x}</th>`;
 const count = (f) => ROWS.filter(f).length;
-const termsKept = (t) => t.steps.filter((s) => s.kept).length + '/' + (t.steps.length - 1);
 
 // ── charts, on log10 dollar axes: grid lines at powers of ten (every second one up the side)
 const tick = (e) => '$' + ['1', '10', '100'][e % 3] + ['', 'K', 'M', 'B'][Math.floor(e / 3)];
@@ -82,7 +81,7 @@ function kpis(a) {
     ['Held-out miss, walk-forward', '×' + v.walkX.toFixed(2), `vs ×${flat.walkX.toFixed(2)} flat; left out ×${v.looX.toFixed(2)} vs ×${flat.looX.toFixed(2)}`],
     ['Is the printed range honest?', `${pc(BAND.walk.p50)} · ${pc(BAND.walk.p80)}`, `newer caps in P25–75 · P10–90; aim 50 · 80, left out ${Math.round(BAND.loo.p50 * 100)} · ${pc(BAND.loo.p80)}`],
     ['Token odds, Brier', o.walk.toFixed(3), `walk-forward vs ${base.walk.toFixed(3)} base; 10-fold ${o.cv.toFixed(3)} vs ${base.cv.toFixed(3)}`],
-    ['Token odds, AUC', `${OT.auc.cv.toFixed(2)} · ${OT.auc.walk.toFixed(2)}`, `10-fold · walk-forward; 0.50 is a coin flip; ${termsKept(OT)} terms kept`],
+    ['Token odds, AUC', `${OT.auc.cv.toFixed(2)} · ${OT.auc.walk.toFixed(2)}`, `10-fold · walk-forward; 0.50 is a coin flip; ${OT.terms.length}/${OT.steps.length - 1} terms kept`],
     ['Worth farming, your scenario', `${farm} of ${ROWS.length}`, `beats a ${a.tbill}% T-bill after fees, at ${'$' + a.bar}/h or better`],
     ['Watchlist ranked', `${count((r) => r.segment === 'watchlist')} / ${SNAP.watchlist.length}`, `+ ${count((r) => r.segment === 'parent-listed')} parent-listed, ${count((r) => r.segment === 'early')} early`],
   ].map(([k, v2, e]) => `<div class="kpi"><span>${k}</span><b>${v2}</b><em>${e}</em></div>`).join('');
@@ -120,7 +119,7 @@ function evidence() {
     <div><h3>heldOutValue() · value if a token launches: typical miss on ${VT.n} traded tokens; walk-forward on the ${VT.walkN} listed from ${VT.walkFrom}</h3><table class="mini">${head('Left out', 'Walk-fwd')}<tbody>${v}</tbody></table></div>
     <div><h3>heldOutOdds() · token odds: Brier score on ${OT.n} stand-alone protocols; walk-forward on the ${OT.walkN} newest</h3><table class="mini">${head('10-fold', 'Walk-fwd')}<tbody>${o}</tbody></table></div>
     <div><h3>The value model on caps it never saw</h3>${heldOut()}</div></div>
-    <p class="note">Reading it: on unseen tokens only TVL prices a launch. 7-day growth and days with no token fail there but tell who records a token (${pc(old.tok / old.n)} of peers tracked 3+ years, ${pc(young.tok / young.n)} under one), so they enter through the odds; the placebo (another protocol's growth) fails both, as it should. Across 10 folds the odds average ${cal(0)} and ${cal(1)} record a token; AUC ${OT.auc.cv.toFixed(2)}, walk-forward ${OT.auc.walk.toFixed(2)}. ${E.MODEL.refits} bootstrap refits put ± ${BOOT.slopeSe.toFixed(3)} on the size slope and give each row its rank range.</p></section>`;
+    <p class="note">Reading it: k is the shrink, a group of n rows moving n/(n+k) of its gap. On unseen tokens only TVL prices a launch. 7-day growth and days with no token fail there but tell who records a token (${pc(old.tok / old.n)} of peers tracked 3+ years, ${pc(young.tok / young.n)} under one), so they enter through the odds; the placebo (another protocol's growth) fails both, as it should. Across 10 folds the odds average ${cal(0)} and ${cal(1)} record a token; AUC ${OT.auc.cv.toFixed(2)}, walk-forward ${OT.auc.walk.toFixed(2)}. ${E.MODEL.refits} bootstrap refits put ± ${BOOT.slopeSe.toFixed(3)} on the size slope and give each row its rank range.</p></section>`;
 }
 
 const COLS = [['rank', '# · range', (r) => r.rank], ['name', 'Protocol', (r) => r.name.toLowerCase()], ['tvl', 'TVL', (r) => r.tvl], ['change7d', '7d', (r) => (r.change7d === null ? -999 : r.change7d)], ['runwayDays', 'No token for', (r) => (r.runwayDays === null ? -1 : r.runwayDays)], ['odds', 'Token odds', (r) => r.odds], ['launch', 'If it launches', (r) => r.launch], ['implied', 'Implied value · P25–P75', (r) => r.implied], ['net', 'Verdict · net of costs', (r) => r.v.net], ['perHour', 'Net / hour', (r) => r.v.perHour]];
@@ -142,7 +141,7 @@ function board(q) {
   const shown = q.get('all') ? rows : rows.slice(0, 50), open = q.get('assume') === '1';
   const vtab = (v, l) => `<button class="tab${(q.get('verdict') || '') === v ? ' on' : ''}" data-v="${v}">${l} <b>${v ? base.filter((r) => v.split(',').includes(r.v.call)).length : base.length}</b></button>`;
   app.innerHTML = `${accounting()}${evidence()}
-    <section class="panel"><div class="bar"><div class="tabs2">${vtab('', 'All')}${vtab('FARM', 'Farm')}${vtab('MARGINAL', 'Marginal')}${vtab('SKIP', 'Skip')}</div>
+    <section class="panel"><div class="bar"><div class="tabs">${vtab('', 'All')}${vtab('FARM', 'Farm')}${vtab('MARGINAL', 'Marginal')}${vtab('SKIP', 'Skip')}</div>
       ${opt('seg', q, Object.entries(SEG), 'All tiers')}${opt('sec', q, SECTORS.map((s) => [s, s]), 'All sectors')}${opt('chain', q, CHAINS.map(([c, n]) => [c, `${c} (${n})`]), 'All chains')}
       <input type="search" data-q="q" placeholder="Search" value="${esc(q.get('q') || '')}"><span class="sp"></span><span class="mut"><b class="t2">${rows.length}</b> of ${ROWS.length} · ${usd(rows.reduce((t, r) => t + r.implied, 0))} implied</span></div>
       <div class="assume${open ? ' open' : ''}"><button data-t>${open ? '▾' : '▸'} Your assumptions</button>${KNOBS.map(([k, l, lo, hi, st, f]) => (open ? `<label>${l} <output>${f(a[k])}</output><input type="range" data-k="${k}" min="${lo}" max="${hi}" step="${st}" value="${a[k]}"></label>` : `<span>${l} <b>${f(a[k])}</b></span>`)).join('')}

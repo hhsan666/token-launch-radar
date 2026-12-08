@@ -243,7 +243,7 @@ function ruleExclusion(p) {
   if (c === 'Bridge' || c === 'Canonical Bridge') return 'bridge';
   if (c === 'CEX') return 'exchange';
   if (/\b(wrapped|staked|staking)\b/i.test(p.name)) return 'wrapped';
-  if (/\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/.test(p.name)) return 'version';
+  if (/\s([Vv]\d+(\.\d+)?|\d+\.\d+)$/.test(p.name)) return 'version';
   return null;
 }
 // Families: protocols sharing a first name word or slug segment; a pre-token one beside a trading token is its product.
