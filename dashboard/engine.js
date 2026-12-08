@@ -241,7 +241,7 @@ function ruleExclusion(p) {
   const c = p.category;
   if (c === 'Liquid Staking' || c === 'Liquid Restaking' || c === 'Restaked BTC') return 'staking';
   if (c === 'Bridge' || c === 'Canonical Bridge') return 'bridge';
-  if (c === 'CEX' || /^(Binance|Coinbase|Bybit|Kraken|Bitget|OKX|Bitfinex|Gemini)\b/.test(p.name)) return 'exchange';
+  if (c === 'CEX') return 'exchange';
   if (/\b(wrapped|staked|staking)\b/i.test(p.name)) return 'wrapped';
   if (/\s(V\d+(\.\d+)?|v\d+(\.\d+)?|\d+\.\d+)$/.test(p.name)) return 'version';
   return null;
