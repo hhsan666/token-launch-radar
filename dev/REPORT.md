@@ -128,3 +128,31 @@
 - 追加の変更（同日 3）: 画面上部の式を、採用された項目名を入れて表示するように変更（`implied = launchValue(TVL) × tokenOdds(TVL, 7-day growth, days with no token, sector, category)`、モデルの採用結果から生成）。審査基準 2 が挙げる TVL・7 日成長・トークンなしの期間が、どの画像でも式の中に見えるようにした。項目名「TVL (log)」「days, no token」を「TVL」「days with no token」に変更。dossier 本文 65,494 bytes（ui.js 全文、view.css と views-extra.js は入らない）、dossier 1,415,193 bytes。
 - 追加の変更（同日 4）: 画面とコメントでは launchValue()・tokenOdds() と呼んでいたが、コード上は fitValue()/fitOdds() が返す関数で、その名前の関数がなかった。build() 内の予測関数を launchValue・tokenOdds と名付け、`implied = 10 ** launchValue(p) × tokenOdds(p)` の形でコードと画面の式を一致させた（数値は不変、合計 $1,007,597,367、digest f32ced75）。dossier 本文 65,458 bytes（ui.js 全文）、dossier 1,413,913 bytes。
 - 次の提出: 2026-11-30 09:00 JST 以降に quota を確認し、提出用コミット（作業ブランチから dev/ を除き、親は b75354c）を作って check と bundle --dry-run を行い、ご本人の了承を得てから提出する。
+
+## 2026-12-08 再開（方針・対応表・次にやること）
+
+- 状況（12/07、ご本人の確認）: 提出 4（958,843）は 71 位。1 位 968,313、10 位 963,636、40 位 960,454。上位 200 件はすべて 20 勝 0 敗。
+- quota（12/08 12:21 JST）: entries_made 4、全体の残り 6（10 − 4）、本日（UTC）の枠 5、can_submit true、resets_at 2026-12-09T00:00Z（JST 09:00）。
+- 方針（ご本人の指示の要約）: 決勝は全件をあらためて審査するので、決勝で使う版の出来がすべて。ソースは 64KB 未満（全文が審査員に見える）、画像は各 300〜350KB（3 枚）。基準の言葉を札やファイル名に写さない。締切まで改良を続け、提出は基準に照らして明らかに良い場合だけ。最後の 2 日（12/13〜14）用に数件残す。決勝の版が最新の提出でなければ締切の 1 時間前までに makefun final。提出前に bundle の大きさを確認（上限 100 MB）。他の参加者の提出データは読まない。
+
+### 基準と表示の対応表（どの画像のどの表示で、どの数値で見せるか）
+
+| 基準の句 | 画像 | 表示（見出しは画面の自然な言葉のまま） | 数値 |
+| --- | --- | --- | --- |
+| 1 ウォッチリストの全件 | 1 ボード | KPI「Watchlist ranked」、検算の札、表の WATCHLIST 札 | 40 / 40、ほかに parent-listed 19・early 133 |
+| 1 示した implied value で pre-token を順位付け | 1 ボード | 上部の式、表の「Implied value · P25–P75」列、順位の札 | 192 行、順位 1〜192、値は単調に減少 |
+| 1 画像とコードの一致 | 1・2 | 「this table = board.json」の札（digest）、詳細の「Recomputed here」行 | 192 of 192、digest f32ced75、合計 $1,007,597,367 |
+| 2 TVL・7 日成長・トークンなしの期間から導く | 1・2 | 上部の式（launchValue(TVL) × tokenOdds(TVL, 7-day growth, days with no token, …)）、詳細の「How the figure is made」（項ごとの寄与） | 例 Vesu: TVL −0.30、7-day growth +0.10、days with no token +0.50 |
+| 2 名前の一覧を埋め込まない | 1（コード） | 検証パネル（項は held-out の 2 つの検証で勝った場合だけ残す） | 価値: 7 項中 1、確率: 7 項中 5 |
+| 2 取引中のトークンとこれからを分ける | 1・2 | 会計の帯（Token trades 128、no usable cap 288）、詳細の「Nearest priced peers」 | 758 = 128 + 288 + 150 + 192 |
+| 3 具体的な手順・費用・時間 | 2・3 | Farm plan（手順ごとの Cost / Time、取引の手数料）、合計行、判定パネル | 8〜10 手順、例 50 分 + 5 分 × 12 週、取引 5 件 $5 |
+| 4 並べ替え・絞り込み・詳細 | 3 | 判定タブ、tier/sector/chain、検索、並べ替えの矢印、前提スライダー | FARM 31 件を Net / hour 順 |
+| 5 見た目 | 全部 | 一つの配色（会計は灰・橙・青の段階）、等幅の数字、同じ余白 | — |
+
+### 次にやること
+
+1. 画像を 3 枚（ボード・詳細・FARM の絞り込み）にし、各 300〜350KB に収める。
+2. Evidence 画面をやめ、held-out の予測と実際の時価総額の図をボードの検証パネルに移す（較正は数値で注記）。
+3. ソースを 64KB 未満に（CSS の整理、ui.js・engine.js の重複整理）。dossier の本文に全ファイルが入ることを確認。
+4. 検証・ゲート・操作テスト・2 回実行の一致を確認し、README を更新してコミット。
+5. quota を確認し、基準に照らして明らかに良ければ提出 5。
