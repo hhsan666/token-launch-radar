@@ -71,7 +71,7 @@ function featureSet(snap) {
   const moved = snap.protocols.filter((p) => p.change_7d !== null).map((p) => p.change_7d);
   const market = quantile(moved, 0.5);
   const ordered = [...snap.protocols].sort(bySlug);
-  const other = new Map(ordered.map((p, i) => [p.slug, ordered[(i + 379) % ordered.length]]));
+  const other = new Map(ordered.map((p, i) => [p.slug, ordered[(i + Math.floor(ordered.length / 2)) % ordered.length]])); // placebo partner: half the list away
   const growth = (p) => (p.change_7d === null ? 0 : Math.max(-30, Math.min(30, p.change_7d - market)) / 10);
   return {
     market,
