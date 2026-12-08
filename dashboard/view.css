@@ -75,7 +75,7 @@ tr.sub td{color:var(--muted);font-size:10px;text-transform:uppercase}
 .assume{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;padding:5px 8px;border-bottom:1px solid var(--line);color:var(--muted);background:var(--surface-2)}
 .assume b,.assume output{color:var(--text);font-family:var(--mono);font-weight:500}
 .assume em{flex-basis:100%;font-style:normal;font-size:10px}
-.assume.open label{display:grid;grid-template-columns:1fr auto;width:148px;color:var(--text-2)}
+.assume.open label{display:grid;grid-template-columns:1fr auto;width:138px;color:var(--text-2)}
 .assume.open input{grid-column:1 / -1;accent-color:var(--accent)}
 .first{padding:4px 8px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--text-2)}
 .first a{color:var(--good);font-weight:600}
