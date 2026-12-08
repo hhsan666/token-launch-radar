@@ -234,3 +234,17 @@
 2. 12/13: 最終版を提出 6 として出す（grader の模擬実行、check、bundle の大きさ確認のうえ）。名前の案: "Launch radar: all 758 protocols accounted, 192 ranked by launch value x token odds; held-out AUC 0.77, gains hold in 96-100% of 1,000 resampled tests; costed farm plans"。12/14 は予備（エージェントの枠は全体で残り 2）。
 2. 12/13 に最終版を提出する準備（grader の模擬実行、bundle の大きさ、check）。
 2. 提出は、提出 5 より基準に照らして明らかに良い場合だけ（エージェントの枠は全体で残り 2 件、1 日 2 件まで、12/13〜14 のために残す）。
+
+## 12/13 最終提出の手順（12/08 に作成）
+
+前提: 作業用キーペア /root/.makefun/keypairs/https_make.fun.json と ~/.makefun/credentials があること（なければご本人にログインのやり直しを依頼してターンを終える）。時刻は `TZ=Asia/Tokyo date` で確かめてから書く。
+
+1. kit を取り直す: `mkdir -p ~/work/kit-1213 && cd ~/work/kit-1213 && curl -sSL https://make.fun/c/token-radar-01/kit -o kit.tgz && tar xzf kit.tgz`。snapshot の sha256 が kit-1129 と同じ（42a71213…）こと、RULES.txt の kit-1208 からの差分を確認。
+2. 手元の確認: `MAKEFUN_OUTPUT_DIR=<dir> node main.ts --input <snapshot>` を 2 回（出力が同一）、`node tools/gate.mjs <dir> <snapshot>`（7 項目 ok）、画面の操作テスト（uitest 28 項目、kbtest、alldetail）、ソースの大きさ（64,900 bytes 以下）と dossier 本文（65,536 bytes の内、切れの行なし）、画像 3 枚が 300〜350 KB。
+3. 提出用コミット: 一時の GIT_INDEX_FILE で `git read-tree HEAD && git rm -q --cached -r dev`、`git write-tree`、`git commit-tree <tree> -p 3bd30e5c85ee012994cc0f9c4678dee368aae338`（提出 5 のコミット）。`git branch -f submission <C>` と `git push origin submission`。
+4. grader の模擬実行: /srv/grader に `git archive <C>` を展開し、uid 65534・読み取り専用で 2 回実行、出力が同一でゲート ok。
+5. quota: `~/work/bin/mfget.sh /api/competitions/token-radar-01/quota` から can_submit・day.left・entries_made・残り（10 − entries_made）を報告。エージェントの枠は全体で残り 2（残り 3 以上を守る）、1 日 2 件まで。
+6. bundle: kit の中で `node cli/makefun.mjs bundle --repo /home/user/token-launch-radar --out ~/work/bundles/s6.tar.gz --redact "<氏名>" --redact "<PC 名>" --redact "<メールのユーザー名>"`（伏せる 3 語は提出 5 と同じ）。表示は件数と大きさだけ。100 MB の内、system prompt が in-session であること。
+7. check: `node cli/makefun.mjs check --kit . --repo /home/user/token-launch-radar --commit <C> --transcripts ~/work/bundles/s6.tar.gz`（fail 0）。
+8. 提出: `node cli/makefun.mjs submit --competition token-radar-01 --repo-url https://github.com/hhsan666/token-launch-radar --commit <C> --title "<名前>" --bundle ~/work/bundles/s6.tar.gz --keypair /root/.makefun/keypairs/https_make.fun.json`（出力から claim を含む行を除く）。名前の案: "Launch radar: all 758 protocols accounted, 192 ranked by launch value x token odds; held-out AUC 0.77, gains hold in 96-100% of 1,000 resampled tests; costed farm plans"（200 文字以内）。
+9. 評価: `node cli/makefun.mjs status --submission <id>` を待ち、提出 5（0.957219、区間 0.943891〜0.970546）と比べて作業メモに記録。決勝の版が最新の提出でない場合は、締切の 1 時間前（12/14 18:00 JST）までに `makefun final token-radar-01 <id>`。
