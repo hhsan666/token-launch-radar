@@ -217,7 +217,9 @@
 
 - 画像の点検（13:35 JST）: 3 枚を原寸で見直し。3 枚目で前提のスライダー 6 本のうち 1 本だけ 2 行目に落ちていたので、幅を 148 → 138px にして 1 行に（表が 39px 上がる。画像 3 は 1080×1383・348,680 bytes で範囲内）。表のプロトコル列の補足行を折り返さない案は、1080px で表が 1,132px になりはみ出すため不採用（行の高さの不揃いは残す）。
 
-### 次にやること（12/08 13:26 更新）
+- engine.js の冒頭（13:36 JST）: dossier で審査員が最初に読む行に、この snapshot で残った式 launchValue(TVL) × tokenOdds(TVL, 7-day growth, days with no token, sector, category) を明記（基準 2 の 3 つの数値との対応が最初の行で分かる）。増えた分は列の説明文とコメントを短くして相殺。ソース 64,873 bytes、dossier 本文 65,284 bytes（全文）。
+
+### 次にやること（12/08 13:36 更新）
 
 1. 改良の候補: 見た目の細部、文言の見直し。追加には同じだけ削る（自主上限 64,900 bytes）。
 2. 12/13: 最終版を提出 6 として出す（grader の模擬実行、check、bundle の大きさ確認のうえ）。名前の案: "Launch radar: all 758 protocols accounted, 192 ranked by launch value x token odds; held-out AUC 0.77, gains hold in 96-100% of 1,000 resampled tests; costed farm plans"。12/14 は予備（エージェントの枠は全体で残り 2）。

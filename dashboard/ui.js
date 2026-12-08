@@ -99,7 +99,7 @@ function render() {
   scrollTo(0, 0);
 }
 addEventListener('hashchange', render);
-app.onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('[tabindex]')) e.target.click(); }; // returns nothing, so typing is never cancelled
+app.onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('[tabindex]')) e.target.click(); }; // no return value: never cancels typing
 
 // ── the board: accounting, evidence, controls, table
 function accounting() {
@@ -120,7 +120,7 @@ function evidence() {
     <p class="note">Reading it: k is the shrink: a group of n rows moves n/(n+k) of its gap. On unseen tokens only TVL prices a launch. 7-day growth and days with no token fail there but tell who records a token (${pc(old.tok / old.n)} of peers tracked 3+ years, ${pc(young.tok / young.n)} under one), so they enter through the odds; the placebo (another protocol's growth) fails both, as it should. Across 10 folds the odds average ${cal(0)} and ${cal(1)} record a token. Left out and 10-fold, the kept terms win ${p1(VT.wins[0])} and ${p1(OT.wins[0])} of ${N} resampled test sets. ${E.MODEL.refits} bootstrap refits put ± ${BOOT.slopeSe.toFixed(3)} on the size slope and give each row its rank range.</p></section>`;
 }
 
-const COLS = [['rank', '# · range', (r) => r.rank, '90% rank range across bootstrap refits under it'], ['name', 'Protocol', (r) => r.name.toLowerCase()], ['tvl', 'TVL', (r) => r.tvl], ['change7d', '7d', (r) => (r.change7d === null ? -999 : r.change7d)], ['runwayDays', 'No token for', (r) => (r.runwayDays === null ? -1 : r.runwayDays), 'Days since DefiLlama listed it, no token recorded'], ['odds', 'Token odds', (r) => r.odds, 'How often stand-alone peers like it record a token'], ['launch', 'If it launches', (r) => r.launch, 'Market cap its TVL implies if a token launches'], ['implied', 'Implied value · P25–P75', (r) => r.implied, 'If it launches × token odds; bar = P25–P75'], ['net', 'Verdict · net of costs', (r) => r.v.net, 'Modelled drop − fees, your assumptions'], ['perHour', 'Net / hour', (r) => r.v.perHour, 'Net ÷ hands-on hours']];
+const COLS = [['rank', '# · range', (r) => r.rank, '90% rank range over bootstrap refits'], ['name', 'Protocol', (r) => r.name.toLowerCase()], ['tvl', 'TVL', (r) => r.tvl], ['change7d', '7d', (r) => (r.change7d === null ? -999 : r.change7d)], ['runwayDays', 'No token for', (r) => (r.runwayDays === null ? -1 : r.runwayDays), 'Days listed on DefiLlama, no token recorded'], ['odds', 'Token odds', (r) => r.odds, 'Share of peers like it that record a token'], ['launch', 'If it launches', (r) => r.launch, 'Cap its TVL implies if a token launches'], ['implied', 'Implied value · P25–P75', (r) => r.implied, 'If it launches × token odds; bar = P25–P75'], ['net', 'Verdict · net of costs', (r) => r.v.net, 'Modelled drop − fees, your assumptions'], ['perHour', 'Net / hour', (r) => r.v.perHour, 'Net ÷ hands-on hours']];
 const LO = Math.log10(Math.min(...ROWS.map((r) => r.low))), HI = Math.log10(Math.max(...ROWS.map((r) => r.high)));
 const pos = (x) => (((Math.log10(x) - LO) / (HI - LO)) * 100).toFixed(1);
 const SECTORS = [...new Set(ROWS.map((r) => r.sector))].sort();

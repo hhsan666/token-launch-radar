@@ -1,5 +1,5 @@
 // Launch Radar engine. main.ts runs it to write board.json; the page runs it again on the same snapshot.
-//   implied value = launchValue(p) × tokenOdds(p)
+//   implied value = launchValue(TVL) × tokenOdds(TVL, 7-day growth, days with no token, sector, category): kept terms
 //   launchValue()  log10 market cap on TVL, fitted on the tokens that trade: what a launch would be worth
 //   tokenOdds()    logistic odds that a stand-alone protocol like this one records a token
 //   ladder()       candidate terms in a fixed order, each kept only if it lowers the error in both held-out
