@@ -29,11 +29,11 @@ const count = (f) => ROWS.filter(f).length;
 const tick = (e) => '$' + ['1', '10', '100'][e % 3] + ['', 'K', 'M', 'B'][Math.floor(e / 3)];
 const dot = (c, x, y, r) => `<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
 function axes(W, H, x0, x1, y0, y1, xl, yl) {
-  const L = 44, T = 8, B = 28;
+  const L = 54, T = 8, B = 28;
   const sx = (x) => +(L + ((x - x0) / (x1 - x0)) * (W - L - 8)).toFixed(1), sy = (y) => +(H - B - ((y - y0) / (y1 - y0)) * (H - T - B)).toFixed(1);
   let g = `<text x="${(L + W) / 2}" y="${H - 2}" text-anchor="middle">${xl}</text><text transform="translate(9 ${(H - B) / 2}) rotate(-90)" text-anchor="middle">${yl}</text>`;
   for (let e = Math.ceil(x0); e <= x1; e++) g += `<line class="gl" x1="${sx(e)}" x2="${sx(e)}" y1="${T}" y2="${H - B}"/><text x="${sx(e)}" y="${H - B + 12}" text-anchor="middle">${tick(e)}</text>`;
-  for (let e = Math.ceil(y0 / 2) * 2; e <= y1; e += 2) g += `<line class="gl" x1="${L}" x2="${W - 8}" y1="${sy(e)}" y2="${sy(e)}"/><text x="${L - 4}" y="${sy(e) + 3}" text-anchor="end">${tick(e)}</text>`;
+  for (let e = Math.floor(y0 / 2) * 2 + 2; e <= y1; e += 2) g += `<line class="gl" x1="${L}" x2="${W - 8}" y1="${sy(e)}" y2="${sy(e)}"/><text x="${L - 4}" y="${sy(e) + 3}" text-anchor="end">${tick(e)}</text>`;
   return { sx, sy, svg: (label, body) => `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">${g}${body}</svg>` };
 }
 
