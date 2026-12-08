@@ -12,7 +12,7 @@ const BY = new Map(ROWS.map((r) => [r.slug, r]));
 // ── formatting
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const usd = E.usd;
-const money = (x, d = 0) => (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+const money = (x, d = 0) => (x <= -0.5 / 10 ** d ? '−$' : '$') + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
 const sgn = (x, d = 1, u = '') => (x === null ? '–' : (x > 0 ? '+' : '') + x.toFixed(d) + u);
 const cls = (x) => (x === null ? 'mut' : x >= 0 ? 'up' : 'down');
 const pc = (x) => Math.round(x * 100) + '%', p1 = (x) => (x * 100).toFixed(1) + '%', N = E.MODEL.resamples.toLocaleString('en-US');
