@@ -35,6 +35,8 @@ Candidate terms are tried in a fixed order: TVL, 7-day TVL growth against the ma
 | + chain count | ×3.80 | ×3.64 | not kept |
 | + placebo | ×3.67 | ×3.17 | not kept |
 
+Fitting the same line by least absolute deviations instead of least squares was tried: ×3.68 left out and ×2.84 walk-forward, worse on one test, so least squares stays.
+
 **tokenOdds()**: logistic regression of "records a token" over the 442 protocols the house rules leave stand-alone (244 record one). Brier score:
 
 | Term, added in order | 10-fold | Walk-forward | |
