@@ -1,12 +1,14 @@
-// Captures the four dashboard screenshots from a main.ts output directory, in headless Chromium with every
-// non-file request blocked (proof that the page renders with no network). Not run by the grader.
+// Captures the three dashboard screenshots (the board, a protocol's detail, a filtered view) from a main.ts
+// output directory, in headless Chromium with every non-file request blocked (proof that the page renders with
+// no network). Not run by the grader.
 //
 //   node tools/screenshots.mjs <output dir> <screenshots dir>
 //
 // Each capture is WIDTH x HEIGHT CSS pixels at scale 1 (default 1080 x 1440, portrait: the gate takes a long
 // side up to 1440 and a short side from 800). A capture with a start selector begins at that element's panel,
-// as if scrolled there: the FARM list starts at the table so every FARM row fits. A PNG over MAX bytes is
-// re-encoded as JPEG, quality stepping down, until it fits; four at MAX keep the dossier under its 1.5 MiB.
+// as if scrolled there: the FARM list starts at the table so every FARM row fits. Each is a PNG if one fits in
+// MAX bytes, else the best JPEG quality that does: the rules ask 300 to 350 KB a screenshot, and three at MAX
+// keep the dossier under its 1.5 MiB.
 
 import { mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -22,7 +24,7 @@ if (!outDir || !shotDir) {
   process.exit(2);
 }
 const page0 = pathToFileURL(join(outDir, 'dashboard', 'index.html')).href;
-const MAX = 260 * 1024;
+const MAX = 350_000; // bytes: inside 300 to 350 KB however a KB is counted
 const WIDTH = Number(process.env.WIDTH || 1080);
 const HEIGHT = Number(process.env.HEIGHT || 1440);
 
@@ -30,7 +32,6 @@ const SHOTS = [
   ['1-board', '#/board'],
   ['2-detail', null], // filled below with the row that nets the most per hour under the default assumptions
   ['3-filtered', '#/board?verdict=FARM&assume=1&sort=perHour&dir=desc', '.bar'],
-  ['4-evidence', '#/evidence'],
 ];
 
 const browser = await chromium.launch();
@@ -69,7 +70,7 @@ for (const [name, hash, from] of SHOTS) {
   const opt = from ? { fullPage: true, clip: { x: 0, y: top, width: WIDTH, height: h } } : {};
   let buf = await page.screenshot({ type: 'png', ...opt });
   let file = `${name}.png`;
-  for (let q = 92; buf.length > MAX && q >= 50; q -= 4) {
+  for (let q = 98; buf.length > MAX && q >= 50; q -= 2) {
     buf = await page.screenshot({ type: 'jpeg', quality: q, ...opt });
     file = `${name}.jpg`;
   }
