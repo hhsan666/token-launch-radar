@@ -2,7 +2,7 @@
 // Views are links (#/board?…, #/p/<slug>); the reader's assumptions live in the link.
 (() => {
 'use strict';
-const app = document.getElementById('app');
+const app = document.getElementById('app'), KPIS = document.getElementById('kpis');
 const SNAP = window.SNAPSHOT, BOARD = window.BOARD_CHECK, E = window.Radar;
 if (!SNAP || !E) return void (app.innerHTML = '<p class="empty">No data.js beside the page: run main.ts first.</p>');
 const R = E.build(SNAP);
@@ -15,11 +15,11 @@ const usd = E.usd;
 const money = (x, d = 0) => (x < 0 ? '−$' : '$') + Math.abs(x).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
 const sgn = (x, d = 1, u = '') => (x === null ? '–' : (x > 0 ? '+' : '') + x.toFixed(d) + u);
 const cls = (x) => (x === null ? 'mut' : x >= 0 ? 'up' : 'down');
-const pc = (x) => Math.round(x * 100) + '%';
+const pc = (x) => Math.round(x * 100) + '%', p1 = (x) => (x * 100).toFixed(1) + '%', N = E.MODEL.resamples.toLocaleString('en-US');
 const ago = (d) => (d === null ? '–' : d >= 365 ? (d / 365).toFixed(1) + ' yr' : d + ' d');
 const SEG = { watchlist: 'Watchlist', 'parent-listed': 'Parent-listed', early: 'Early' };
 const seg = (s) => `<span class="seg ${s}">${SEG[s]}</span>`;
-const kept = (k) => (k === null ? '<span class="tag base">baseline</span>' : k ? '<span class="tag yes">kept</span>' : '<span class="tag no">not kept</span>');
+const kept = (k) => `<span class="tag ${k === null ? 'base">baseline' : k ? 'yes">kept' : 'no">not kept'}</span>`;
 const call = (v) => `<span class="call ${v.call}">${v.call}</span>`;
 const facts = (list, c = '') => `<div class="facts${c}">${list.map(([k, x, b = '']) => `<div><span>${k}</span><b class="${b}">${x}</b></div>`).join('')}</div>`;
 const td = (x) => `<td class="r num">${x}</td>`, th = (x) => `<th class="r">${x}</th>`;
@@ -60,15 +60,14 @@ const KNOBS = [['deposit', 'Deposit', 1000, 100000, 1000, usd], ['weeks', 'Hold'
 const assume = (q) => Object.fromEntries(KNOBS.map(([k]) => [k, q.has(k) ? +q.get(k) : E.ASSUME[k]]));
 
 // ── checks recomputed in this page from the engine's own output
-const total = ROWS.reduce((t, r) => t + r.implied, 0);
+const total = ROWS.reduce((t, r) => t + r.implied, 0), nSteps = ROWS.map((r) => r.plan.length);
 const checks = [
-  [`this table = board.json: ${ROWS.length} of ${BOARD ? BOARD.rows : '?'} rows recomputed here, digest ${R.digest}`, !!BOARD && BOARD.rows === ROWS.length && BOARD.digest === R.digest],
-  [`totals equal: ${money(total)}`, !!BOARD && BOARD.total === total],
+  [`this table = board.json: ${ROWS.length} of ${BOARD ? BOARD.rows : '?'} rows recomputed here, digest ${R.digest}, total ${money(total)}`, !!BOARD && BOARD.rows === ROWS.length && BOARD.digest === R.digest && BOARD.total === total],
   [`ranks 1–${ROWS.length} in order, values never rise`, ROWS.every((r, i) => r.rank === i + 1 && (!i || r.implied <= ROWS[i - 1].implied))],
   [`watchlist ${SNAP.watchlist.filter((w) => BY.has(w)).length} of ${SNAP.watchlist.length} ranked`, SNAP.watchlist.every((w) => BY.has(w))],
   [`ledger ${ACC.sum} of ${ACC.total} protocols`, ACC.ok],
   ['no ranked row records a token', ROWS.every((r) => r.p.symbol === null && r.p.gecko_id === null)],
-  [`a costed, timed plan on every row (${Math.min(...ROWS.map((r) => r.plan.length))}–${Math.max(...ROWS.map((r) => r.plan.length))} steps)`, ROWS.every((r) => r.plan.length >= 3 && r.plan.length <= 12)],
+  [`a costed, timed plan on every row (${Math.min(...nSteps)}–${Math.max(...nSteps)} steps)`, Math.min(...nSteps) >= 3 && Math.max(...nSteps) <= 12],
 ];
 const badges = () => `<div class="checks">${checks.map(([t, ok]) => `<span class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '✗'} ${esc(t)}</span>`).join('')}</div>`;
 const args = (t) => t.terms.map((k) => E.TERM[k]).join(', ');
@@ -78,27 +77,25 @@ document.getElementById('meta').textContent = `${SNAP.source} · model ${E.MODEL
 function kpis(a) {
   const flat = VT.steps[0], v = VT.final, o = OT.final, base = OT.steps[0], farm = ROWS.filter((r) => E.verdictFor(r, a).call === 'FARM').length;
   return [
-    ['Held-out miss, walk-forward', '×' + v.walkX.toFixed(2), `vs ×${flat.walkX.toFixed(2)} flat; left out ×${v.looX.toFixed(2)} vs ×${flat.looX.toFixed(2)}`],
+    ['Held-out miss, walk-forward', '×' + v.walkX.toFixed(2), `vs ×${flat.walkX.toFixed(2)} flat; wins ${p1(VT.wins[1])} of ${N} resamples`],
     ['Is the printed range honest?', `${pc(BAND.walk.p50)} · ${pc(BAND.walk.p80)}`, `newer caps in P25–75 · P10–90; aim 50 · 80, left out ${Math.round(BAND.loo.p50 * 100)} · ${pc(BAND.loo.p80)}`],
-    ['Token odds, Brier', o.walk.toFixed(3), `walk-forward vs ${base.walk.toFixed(3)} base; 10-fold ${o.cv.toFixed(3)} vs ${base.cv.toFixed(3)}`],
+    ['Token odds, Brier', o.walk.toFixed(3), `walk-forward vs ${base.walk.toFixed(3)} base; wins ${p1(OT.wins[1])} of ${N} resamples`],
     ['Token odds, AUC', `${OT.auc.cv.toFixed(2)} · ${OT.auc.walk.toFixed(2)}`, `10-fold · walk-forward; 0.50 is a coin flip; ${OT.terms.length}/${OT.steps.length - 1} terms kept`],
-    ['Worth farming, your scenario', `${farm} of ${ROWS.length}`, `beats a ${a.tbill}% T-bill after fees, at ${'$' + a.bar}/h or better`],
+    ['Worth farming, your scenario', `${farm} of ${ROWS.length}`, `beats a ${a.tbill}% T-bill after fees, at $${a.bar}/h or better`],
     ['Watchlist ranked', `${count((r) => r.segment === 'watchlist')} / ${SNAP.watchlist.length}`, `+ ${count((r) => r.segment === 'parent-listed')} parent-listed, ${count((r) => r.segment === 'early')} early`],
   ].map(([k, v2, e]) => `<div class="kpi"><span>${k}</span><b>${v2}</b><em>${e}</em></div>`).join('');
 }
 
 // ── routing
 function route() {
-  const [path, qs] = (location.hash.slice(1) || '/board').split('?');
-  const parts = path.split('/').filter(Boolean);
-  return { view: parts[0] || 'board', id: parts[1] ? decodeURIComponent(parts[1]) : null, q: new URLSearchParams(qs || '') };
+  const [path, qs] = (location.hash.slice(1) || '/board').split('?'), [view, id] = path.split('/').filter(Boolean);
+  return { view, id: id && decodeURIComponent(id), q: new URLSearchParams(qs) };
 }
 const go = (view, q) => (location.hash = '#/' + view + (q && q.toString() ? '?' + q : ''));
 function render() {
-  const r = route();
-  document.getElementById('kpis').hidden = r.view !== 'board';
-  if (r.view === 'p' && BY.has(r.id)) detail(BY.get(r.id), r.q);
-  else board(r.q);
+  const { view, id, q } = route(), p = view === 'p' && BY.get(id);
+  KPIS.hidden = !!p;
+  p ? detail(p, q) : board(q);
   scrollTo(0, 0);
 }
 addEventListener('hashchange', render);
@@ -106,7 +103,7 @@ addEventListener('hashchange', render);
 // ── the board: accounting, evidence, controls, table
 function accounting() {
   const bar = ACC.buckets.map((b, i) => `<i class="b${i}" style="width:${((b.n / ACC.total) * 100).toFixed(2)}%"></i>`).join('');
-  return `<section class="panel"><h2>accountAll() · all ${ACC.total} snapshot protocols, each in exactly one group: ${ROWS.length} ranked, ${ACC.buckets[0].n + ACC.buckets[1].n} record a token, ${ASIDE.length} set aside by the house's own rules</h2>
+  return `<section class="panel"><h2>accountAll() · all ${ACC.total} snapshot protocols, each in one group: ${ROWS.length} ranked, ${ACC.buckets[0].n + ACC.buckets[1].n} record a token, ${ASIDE.length} set aside by the house's own rules</h2>
     <div class="pad"><div class="stack">${bar}</div><ul class="legend">${ACC.buckets.map((b, i) => `<li><i class="b${i}"></i>${esc(b.label)} <b>${b.n}</b></li>`).join('')}</ul>${badges()}</div></section>`;
 }
 function evidence() {
@@ -116,10 +113,10 @@ function evidence() {
   const o = OT.steps.map((s) => row(s, s.cv.toFixed(4), s.walk.toFixed(4))).join('');
   const cal = (j) => pc(OT.final.cvPairs.reduce((t, x) => t + x[j], 0) / OT.final.cvPairs.length), [young, old] = OT.age;
   return `<section class="panel"><h2>Held-out tests · a term stays only if it lowers the error both left out and walk-forward (older listings predict the newer)</h2><div class="cols3">
-    <div><h3>heldOutValue() · value if a token launches: typical miss on ${VT.n} traded tokens; walk-forward on the ${VT.walkN} listed from ${VT.walkFrom}</h3><table class="mini">${head('Left out', 'Walk-fwd')}<tbody>${v}</tbody></table></div>
-    <div><h3>heldOutOdds() · token odds: Brier score on ${OT.n} stand-alone protocols; walk-forward on the ${OT.walkN} newest</h3><table class="mini">${head('10-fold', 'Walk-fwd')}<tbody>${o}</tbody></table></div>
+    <div><h3>heldOutValue() · typical miss on ${VT.n} traded tokens; walk-forward on the ${VT.walkN} listed from ${VT.walkFrom}</h3><table class="mini">${head('Left out', 'Walk-fwd')}<tbody>${v}</tbody></table></div>
+    <div><h3>heldOutOdds() · Brier score on ${OT.n} stand-alone protocols; walk-forward on the ${OT.walkN} newest</h3><table class="mini">${head('10-fold', 'Walk-fwd')}<tbody>${o}</tbody></table></div>
     <div><h3>The value model on caps it never saw</h3>${heldOut()}</div></div>
-    <p class="note">Reading it: k is the shrink, a group of n rows moving n/(n+k) of its gap. On unseen tokens only TVL prices a launch. 7-day growth and days with no token fail there but tell who records a token (${pc(old.tok / old.n)} of peers tracked 3+ years, ${pc(young.tok / young.n)} under one), so they enter through the odds; the placebo (another protocol's growth) fails both, as it should. Across 10 folds the odds average ${cal(0)} and ${cal(1)} record a token; AUC ${OT.auc.cv.toFixed(2)}, walk-forward ${OT.auc.walk.toFixed(2)}. ${E.MODEL.refits} bootstrap refits put ± ${BOOT.slopeSe.toFixed(3)} on the size slope and give each row its rank range.</p></section>`;
+    <p class="note">Reading it: k is the shrink: a group of n rows moves n/(n+k) of its gap. On unseen tokens only TVL prices a launch. 7-day growth and days with no token fail there but tell who records a token (${pc(old.tok / old.n)} of peers tracked 3+ years, ${pc(young.tok / young.n)} under one), so they enter through the odds; the placebo (another protocol's growth) fails both, as it should. Across 10 folds the odds average ${cal(0)} and ${cal(1)} record a token. Left out and 10-fold, the kept terms win ${p1(VT.wins[0])} and ${p1(OT.wins[0])} of ${N} resampled test sets. ${E.MODEL.refits} bootstrap refits put ± ${BOOT.slopeSe.toFixed(3)} on the size slope and give each row its rank range.</p></section>`;
 }
 
 const COLS = [['rank', '# · range', (r) => r.rank], ['name', 'Protocol', (r) => r.name.toLowerCase()], ['tvl', 'TVL', (r) => r.tvl], ['change7d', '7d', (r) => (r.change7d === null ? -999 : r.change7d)], ['runwayDays', 'No token for', (r) => (r.runwayDays === null ? -1 : r.runwayDays)], ['odds', 'Token odds', (r) => r.odds], ['launch', 'If it launches', (r) => r.launch], ['implied', 'Implied value · P25–P75', (r) => r.implied], ['net', 'Verdict · net of costs', (r) => r.v.net], ['perHour', 'Net / hour', (r) => r.v.perHour]];
@@ -132,11 +129,11 @@ const inList = (q, k, v) => !q.get(k) || q.get(k).split(',').includes(v);
 
 function board(q) {
   const a = assume(q);
-  document.getElementById('kpis').innerHTML = kpis(a);
+  KPIS.innerHTML = kpis(a);
   for (const r of ROWS) r.v = E.verdictFor(r, a);
   const key = q.get('sort') || 'rank', asc = q.get('dir') ? q.get('dir') === 'asc' : key === 'rank' || key === 'name';
   const col = COLS.find((c) => c[0] === key) || COLS[0], text = (q.get('q') || '').toLowerCase();
-  const base = ROWS.filter((r) => inList(q, 'seg', r.segment) && (!q.get('sec') || r.sector === q.get('sec')) && (!q.get('chain') || r.chains.includes(q.get('chain'))) && (!text || (r.name + ' ' + r.slug + ' ' + (r.category || '')).toLowerCase().includes(text)));
+  const base = ROWS.filter((r) => inList(q, 'seg', r.segment) && inList(q, 'sec', r.sector) && (!q.get('chain') || r.chains.includes(q.get('chain'))) && (!text || (r.name + ' ' + r.slug + ' ' + (r.category || '')).toLowerCase().includes(text)));
   const rows = base.filter((r) => inList(q, 'verdict', r.v.call)).sort((x, y) => { const s = col[2](x), t = col[2](y); return (s < t ? -1 : s > t ? 1 : x.rank - y.rank) * (asc ? 1 : -1); });
   const shown = q.get('all') ? rows : rows.slice(0, 50), open = q.get('assume') === '1';
   const vtab = (v, l) => `<button class="tab${(q.get('verdict') || '') === v ? ' on' : ''}" data-v="${v}">${l} <b>${v ? base.filter((r) => v.split(',').includes(r.v.call)).length : base.length}</b></button>`;
@@ -157,7 +154,7 @@ function board(q) {
     if ('v' in d) set('verdict', d.v);
     else if ('t' in d) set('assume', open ? '' : '1');
     else if ('all' in d) set('all', '1');
-    else if (d.k) { const n = new URLSearchParams(q); n.set('sort', d.k); n.set('dir', d.k === key ? (asc ? 'desc' : 'asc') : d.k === 'rank' || d.k === 'name' ? 'asc' : 'desc'); go('board', n); }
+    else if (d.k) { const n = new URLSearchParams(q); n.set('sort', d.k); n.set('dir', (d.k === key ? !asc : d.k === 'rank' || d.k === 'name') ? 'asc' : 'desc'); go('board', n); }
     else if (d.s) go('p/' + encodeURIComponent(d.s), q);
   };
 }
@@ -176,9 +173,9 @@ function rowHtml(r) {
 
 // ── one protocol: the figure, the verdict, the plan
 function detail(r, q) {
-  const a = assume(q), v = E.verdictFor(r, a), parts = R.odds.parts(r.p), lg = (s) => 1 / (1 + Math.exp(-s));
+  const a = assume(q), v = E.verdictFor(r, a), parts = R.odds.parts(r.p);
   let acc = 0;
-  const steps = parts.map(([t, s]) => { acc += s; return `<tr><td>${t === 'base' ? 'base rate (intercept)' : '+ ' + esc(E.TERM[t])}</td><td class="r num ${cls(s)}">${sgn(s, 2)}</td>${td(pc(lg(acc)))}</tr>`; }).join('');
+  const steps = parts.map(([t, s]) => { acc += s; return `<tr><td>${t === 'base' ? 'base rate (intercept)' : '+ ' + esc(E.TERM[t])}</td><td class="r num ${cls(s)}">${sgn(s, 2)}</td>${td(pc(E.logistic(acc)))}</tr>`; }).join('');
   const deps = [a.deposit / 10, a.deposit / 3, a.deposit, a.deposit * 3].map(Math.round);
   const grid = [a.share / 2, a.share, a.share * 2].map((s) => `<tr><td class="num">${s}%</td>${deps.map((d) => { const x = E.verdictFor(r, { ...a, share: s, deposit: d }); return `<td class="r num ${x.call} pick" data-d="${d}" data-s="${s}">${money(x.net)}</td>`; }).join('')}</tr>`).join('');
   const why = v.call === 'SKIP' ? 'fees exceed the drop.' : v.call === 'FARM' ? `net beats a ${a.tbill}% T-bill (${money(v.carry, 2)}) and $${a.bar}/h.` : `covers fees but ${v.net <= v.carry ? `trails a ${a.tbill}% T-bill (${money(v.carry, 2)})` : `pays under $${a.bar}/h`}.`;
@@ -191,8 +188,7 @@ function detail(r, q) {
       ${facts([['If a token launches', usd(r.launch)], ['Token odds', pc(r.odds)], ['P25–P75', usd(r.low) + '–' + usd(r.high)], ['P10–P90', usd(r.p10) + '–' + usd(r.p90)]])}
       <p class="okline">✓ Recomputed here; equals its board.json row (digest ${R.digest}). DefiLlama records no token for it; that is not proof it has none.</p></div></section>
     <div class="col"><section class="panel"><h2>How the figure is made</h2><table class="mini"><tbody>
-      <tr><td>TVL, DefiLlama ${SNAP.as_of}</td><td class="r num" colspan="2">${usd(r.tvl)}</td></tr>
-      <tr><td>launchValue(): cap = 10^(${R.launch.w[0].toFixed(3)} + ${R.launch.w[1].toFixed(3)} × (log10 TVL − 7.5)); slope ± ${BOOT.slopeSe.toFixed(3)}; held-out miss ×${VT.final.looX.toFixed(2)} left out, ×${VT.final.walkX.toFixed(2)} walk-forward</td><td class="r num" colspan="2"><b>${usd(r.launch)}</b></td></tr>
+      <tr><td>launchValue(): cap = 10^(${R.launch.w[0].toFixed(3)} + ${R.launch.w[1].toFixed(3)} × (log10 TVL − 7.5)), TVL ${usd(r.tvl)} on DefiLlama ${SNAP.as_of}; slope ± ${BOOT.slopeSe.toFixed(3)}</td><td class="r num" colspan="2"><b>${usd(r.launch)}</b></td></tr>
       <tr class="sub"><td>tokenOdds(): each kept term's push on the log-odds</td><td class="r">push</td><td class="r">odds so far</td></tr>${steps}
       <tr class="k"><td>Implied value = ${usd(r.launch)} × ${pc(r.odds)}; band from the held-out misses</td><td class="r num" colspan="2"><b>${usd(r.implied)}</b></td></tr></tbody></table></section>
       <section class="panel"><h2>Where it sits on the launch curve</h2><div class="pad">${curve(r)}</div></section>

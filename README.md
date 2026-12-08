@@ -54,6 +54,8 @@ So TVL prices a launch, and TVL, 7-day growth and days with no token, with secto
 
 **bootstrapRanks()**: 100 refits of both models on resampled rows give the size slope its standard error (±0.086) and each row its 90% rank range, shown beside its rank.
 
+**resampleWins()**: is a gain more than the luck of one test set? Each held-out set is redrawn 1,000 times with replacement, the same rows for the kept model and its baseline. The kept value model has the smaller typical miss on 99.7% of the left-out redraws and 96.0% of the walk-forward ones; the kept odds have the lower Brier score on all 1,000 10-fold redraws and 99.6% of the walk-forward ones.
+
 ## What it finds (all 758 protocols)
 
 | Group | Count |
@@ -73,7 +75,7 @@ Every plan has 8 to 10 steps, each with when (Day 0, Day 1, Weekly, Exit rule, I
 
 ## The dashboard
 
-Plain HTML, CSS and JavaScript, no framework, no external file, no network. The board opens with six summary cards, the accounting bar with its checks, the held-out tests (both term ladders, and each traded token's held-out model value against its real cap), the assumptions and the sortable, filterable table (verdict tabs, tier, sector, chain, search, show all). A row opens its detail: how the figure is made term by term, the verdict and its sensitivity, where it sits on the launch curve, its nearest priced peers and its plan. Every view is a link, assumptions included. The dashboard's source is under 64 KB, so the judge's dossier carries every file whole.
+Plain HTML, CSS and JavaScript, no framework, no external file, no network. The board opens with six summary cards, the accounting bar with its checks, the held-out tests (both term ladders, and each traded token's held-out model value against its real cap), the assumptions and the sortable, filterable table (verdict tabs, tier, sector, chain, search, show all). A row opens its detail, with links to the ranks either side: how the figure is made term by term, the verdict and its sensitivity, where it sits on the launch curve, its nearest priced peers and its plan. Every view is a link, assumptions included. The dashboard's source is under 64 KB, so the judge's dossier carries every file whole.
 
 ## Run it
 

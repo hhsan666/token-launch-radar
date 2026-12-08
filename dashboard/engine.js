@@ -4,13 +4,13 @@
 //   tokenOdds()    logistic odds that a stand-alone protocol like this one records a token
 //   ladder()       candidate terms in a fixed order, each kept only if it lowers the error in both held-out
 //                  tests: left out (10-fold for odds) and walk-forward (the older 60% by listing predict the newer)
-//   rangeHonesty(), bootstrapRanks()  test the printed bands; give each rank its 90% range over 100 refits
+//   resampleWins(), rangeHonesty(), bootstrapRanks()  redraw the test sets, test the bands, range each rank
 //   verdictFor()   net = drop − fees under the reader's assumptions; FARM beats a T-bill and their hourly bar
 (function (root) {
 'use strict';
 const PLANS = typeof module === 'object' && module.exports ? require('./plans.js') : root.RadarPlans;
 
-const MODEL = { version: 'two-test-5', order: ['size', 'growth', 'age', 'sector', 'category', 'chains', 'placebo'], shrink_grid: [2, 8, 32, 128], folds: 10, newer_share: 0.4, refits: 100, seed: 20261114 };
+const MODEL = { version: 'two-test-5', order: ['size', 'growth', 'age', 'sector', 'category', 'chains', 'placebo'], shrink_grid: [2, 8, 32, 128], folds: 10, newer_share: 0.4, refits: 100, resamples: 1000, seed: 20261114 };
 const ASSUME = { deposit: 10000, weeks: 12, share: 5, fee: 1, tbill: 4, bar: 20 };
 const TERM = { size: 'TVL', growth: '7-day growth', age: 'days with no token', sector: 'sector', category: 'category', chains: 'chain count', placebo: 'placebo' };
 
@@ -36,6 +36,10 @@ const quantile = (xs, q) => {
   const b = [...xs].sort((x, y) => x - y), at = (b.length - 1) * q, lo = Math.floor(at);
   return b.length ? b[lo] + (b[Math.min(lo + 1, b.length - 1)] - b[lo]) * (at - lo) : 0;
 };
+const miss = (e) => quantile(e.map(Math.abs), 0.5); // median |log10 error|
+const sq = (ps) => ps.map(([q, y]) => (q - y) ** 2); // their mean is the Brier score
+const wsum = (x, w) => x.reduce((s, v, j) => s + v * w[j], 0);
+const logistic = (s) => 1 / (1 + Math.exp(-s));
 // AUC: the share of (records a token, records none) pairs that the odds put in the right order, ties half.
 const auc = (ps) => { let s = 0, n = 0; for (const [a, u] of ps) for (const [b, v] of ps) if (u && !v) { s += a > b ? 1 : a === b ? 0.5 : 0; n++; } return s / n; };
 const days = (from, to) => Math.round((Date.parse(to + 'T00:00:00Z') - Date.parse(from + 'T00:00:00Z')) / 864e5);
@@ -95,12 +99,12 @@ const peerSet = (snap) => snap.protocols.filter((p) => hasToken(p) && p.mcap_usd
 function fitValue(rows, terms, k, F) {
   const y = rows.map((p) => Math.log10(p.mcap_usd));
   const plain = terms.filter((t) => t !== 'sector' && t !== 'category');
-  const X = rows.map((p) => [1, ...plain.flatMap((t) => F[t](p))]);
+  const row = (p) => [1, ...plain.flatMap((t) => F[t](p))], X = rows.map(row);
   const n = X[0].length;
   const w = solve(Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => sum(X.map((x) => x[i] * x[j])) + (i === j && i ? 1e-6 : 0))), Array.from({ length: n }, (_, i) => sum(X.map((x, r) => x[i] * y[r]))));
-  const lin = (p) => [1, ...plain.flatMap((t) => F[t](p))].reduce((s, v, j) => s + v * w[j], 0);
+  const lin = (p) => wsum(row(p), w);
   const g = terms.includes('sector') || terms.includes('category') ? groupStats(rows, rows.map((p, i) => y[i] - lin(p)), k) : null;
-  const f = (p) => lin(p) + (g && terms.includes('sector') ? g.sector(p) : 0) + (g && terms.includes('category') ? g.category(p) : 0);
+  const f = (p) => lin(p) + (terms.includes('sector') ? g.sector(p) : 0) + (terms.includes('category') ? g.category(p) : 0);
   f.w = w;
   f.res = rows.map((p, i) => y[i] - f(p));
   return f;
@@ -121,24 +125,32 @@ function ladder(baseline, name, score, fit, a, b) {
   }
   return { terms, k, steps, final: cur };
 }
+// resampleWins(): share of held-out sets redrawn with replacement (same rows for both) where the kept model errs less.
+function resampleWins(base, kept, err) {
+  const draw = rng(MODEL.seed + 1);
+  let w = 0;
+  for (let i = 0; i < MODEL.resamples; i++) { const ix = base.map(() => Math.floor(draw() * base.length)); w += err(ix.map((j) => kept[j])) < err(ix.map((j) => base[j])); }
+  return w / MODEL.resamples;
+}
 // heldOutValue(): typical miss = 10^(median |log10 error|) on tokens the fit never saw.
 function heldOutValue(snap, F) {
   const rows = peerSet(snap).sort(bySlug), wf = walkSplit(rows), y = (p) => Math.log10(p.mcap_usd);
   const score = (fit) => {
     const loo = rows.map((p, i) => fit(rows.filter((_, j) => j !== i))(p) - y(p));
     const fw = fit(wf.train), walk = wf.test.map((p) => fw(p) - y(p));
-    return { loo, walk, looX: 10 ** quantile(loo.map(Math.abs), 0.5), walkX: 10 ** quantile(walk.map(Math.abs), 0.5) };
+    return { loo, walk, looX: 10 ** miss(loo), walkX: 10 ** miss(walk) };
   };
-  return { n: rows.length, walkN: wf.test.length, walkFrom: wf.from, ...ladder(flatValue, 'flat multiple of TVL', score, (r, t, g) => fitValue(r, t, g, F), 'looX', 'walkX'), wf, rows };
+  const L = ladder(flatValue, 'flat multiple of TVL', score, (r, t, g) => fitValue(r, t, g, F), 'looX', 'walkX'), b = L.steps[0];
+  return { n: rows.length, walkN: wf.test.length, walkFrom: wf.from, ...L, wins: [resampleWins(b.loo, L.final.loo, miss), resampleWins(b.walk, L.final.walk, miss)], wf, rows };
 }
 // rangeHonesty(): the band is the spread of the leave-one-out misses; each held-out set checks it.
 function rangeHonesty(vt) {
-  const miss = vt.final.loo.map((e) => -e), walk = vt.final.walk.map((e) => -e);
-  const q = { p10: quantile(miss, 0.1), p25: quantile(miss, 0.25), p75: quantile(miss, 0.75), p90: quantile(miss, 0.9) };
+  const loo = vt.final.loo.map((e) => -e), walk = vt.final.walk.map((e) => -e);
+  const q = { p10: quantile(loo, 0.1), p25: quantile(loo, 0.25), p75: quantile(loo, 0.75), p90: quantile(loo, 0.9) };
   const share = (xs, lo, hi) => xs.filter((m) => m >= lo && m <= hi).length / xs.length;
-  const nested = (lo, hi) => miss.filter((m, i) => { const r = miss.filter((_, j) => j !== i); return m >= quantile(r, lo) && m <= quantile(r, hi); }).length / miss.length;
+  const nested = (lo, hi) => loo.filter((m, i) => { const r = loo.filter((_, j) => j !== i); return m >= quantile(r, lo) && m <= quantile(r, hi); }).length / loo.length;
   const t3 = Math.log10(3);
-  return { ...q, loo: { x3: share(miss, -t3, t3), p50: nested(0.25, 0.75), p80: nested(0.1, 0.9) }, walk: { x3: share(walk, -t3, t3), p50: share(walk, q.p25, q.p75), p80: share(walk, q.p10, q.p90) } };
+  return { ...q, loo: { x3: share(loo, -t3, t3), p50: nested(0.25, 0.75), p80: nested(0.1, 0.9) }, walk: { x3: share(walk, -t3, t3), p50: share(walk, q.p25, q.p75), p80: share(walk, q.p10, q.p90) } };
 }
 
 // ══ tokenOdds() = fitOdds(stand-alone rows): logistic regression of "records a token"
@@ -155,14 +167,14 @@ function fitOdds(rows, terms, k, F) {
   for (let it = 0; it < 10; it++) {
     const grad = new Array(n).fill(0), H = Array.from({ length: n }, () => new Array(n).fill(0));
     X.forEach((x, i) => {
-      const pr = 1 / (1 + Math.exp(-x.reduce((s, v, j) => s + v * w[j], 0))), r = pr * (1 - pr);
+      const pr = logistic(wsum(x, w)), r = pr * (1 - pr);
       for (let a = 0; a < n; a++) { grad[a] += (pr - Y[i]) * x[a]; for (let b = 0; b < n; b++) H[a][b] += r * x[a] * x[b]; }
     });
     for (let a = 1; a < n; a++) (grad[a] += 0.5 * w[a]), (H[a][a] += 0.5);
     const d = solve(H, grad);
     w = w.map((v, i) => v - d[i]);
   }
-  const f = (p) => 1 / (1 + Math.exp(-row(p).reduce((s, v, j) => s + v * w[j], 0)));
+  const f = (p) => logistic(wsum(row(p), w));
   f.w = w;
   // Each kept term's push on the log-odds for one protocol, the intercept first: the detail view lists them.
   f.parts = (p) => {
@@ -177,18 +189,18 @@ const standAlone = (snap) => snap.protocols.filter((p) => !ruleExclusion(p)).sor
 function heldOutOdds(snap, F) {
   const rows = standAlone(snap), wf = walkSplit(rows), y = (p) => (hasToken(p) ? 1 : 0), newest = new Set(wf.test.map((p) => p.slug));
   const score = (fit) => {
-    let cv = 0;
     const cvPairs = []; // [odds, outcome, newest?]
     for (let f = 0; f < MODEL.folds; f++) {
       const m = fit(rows.filter((_, i) => i % MODEL.folds !== f));
-      rows.forEach((p, i) => { if (i % MODEL.folds === f) { const q = m(p); cv += (q - y(p)) ** 2; cvPairs.push([q, y(p), newest.has(p.slug)]); } });
+      rows.forEach((p, i) => i % MODEL.folds === f && cvPairs.push([m(p), y(p), newest.has(p.slug)]));
     }
-    const m = fit(wf.train), qs = wf.test.map(m);
-    return { cv: cv / rows.length, walk: mean(qs.map((q, i) => (q - y(wf.test[i])) ** 2)), pairs: qs.map((q, i) => [q, y(wf.test[i])]), cvPairs };
+    const m = fit(wf.train), pairs = wf.test.map((p) => [m(p), y(p)]);
+    return { cv: mean(sq(cvPairs)), walk: mean(sq(pairs)), pairs, cvPairs };
   };
   const L = ladder((r) => { const rate = mean(r.map(y)); return () => rate; }, 'base rate of peers', score, (r, t, g) => fitOdds(r, t, g, F), 'cv', 'walk');
   const age = [[0, 365], [1095, 1e9]].map(([a, b]) => { const g = rows.filter((p) => p.listed_at !== null && days(p.listed_at, snap.as_of) >= a && days(p.listed_at, snap.as_of) < b); return { from: a, n: g.length, tok: g.filter(hasToken).length }; });
-  return { n: rows.length, walkN: wf.test.length, walkFrom: wf.from, ...L, auc: { cv: auc(L.final.cvPairs), walk: auc(L.final.pairs) }, age, rows };
+  const b = L.steps[0], wins = [resampleWins(sq(b.cvPairs), sq(L.final.cvPairs), mean), resampleWins(sq(b.pairs), sq(L.final.pairs), mean)];
+  return { n: rows.length, walkN: wf.test.length, walkFrom: wf.from, ...L, auc: { cv: auc(L.final.cvPairs), walk: auc(L.final.pairs) }, wins, age, rows };
 }
 
 // ══ bootstrapRanks(): refit both models on resampled rows; ranks and coefficients vary as the data does
@@ -285,7 +297,7 @@ function build(snap) {
   return out;
 }
 
-const api = { MODEL, ASSUME, TERM, build, verdictFor, boardDigest, usd: PLANS.usd };
+const api = { MODEL, ASSUME, TERM, build, verdictFor, boardDigest, logistic, usd: PLANS.usd };
 if (typeof module === 'object' && module.exports) module.exports = api;
 else root.Radar = api;
 })(typeof globalThis === 'object' ? globalThis : this);
